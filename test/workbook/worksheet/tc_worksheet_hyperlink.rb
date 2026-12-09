@@ -2,7 +2,7 @@
 
 require 'tc_helper'
 
-class TestWorksheetHyperlink < Test::Unit::TestCase
+class TestWorksheetHyperlink < Minitest::Test
   def setup
     p = Axlsx::Package.new
     wb = p.workbook
@@ -12,7 +12,7 @@ class TestWorksheetHyperlink < Test::Unit::TestCase
   end
 
   def test_initailize
-    assert_raise(ArgumentError) { Axlsx::WorksheetHyperlink.new }
+    assert_raises(ArgumentError) { Axlsx::WorksheetHyperlink.new }
   end
 
   def test_location
@@ -43,6 +43,13 @@ class TestWorksheetHyperlink < Test::Unit::TestCase
     assert_equal(1, doc.xpath("//xmlns:hyperlink[@location='#{@a.location}']").size)
     assert_equal(1, doc.xpath("//xmlns:hyperlink[@display='#{@a.display}']").size)
     assert_equal(0, doc.xpath("//xmlns:hyperlink[@r:id]").size)
+  end
+
+  def test_to_xml_string_without_location
+    @ws.add_hyperlink(ref: 'B1', target: :internal)
+    doc = Nokogiri::XML(@ws.to_xml_string)
+
+    assert_equal(1, doc.xpath("//xmlns:hyperlink[@ref='B1'][@location='']").size)
   end
 
   def test_to_xml_stirng_with_external

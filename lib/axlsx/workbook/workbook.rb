@@ -1,67 +1,72 @@
 # frozen_string_literal: true
 
 module Axlsx
-  require 'axlsx/workbook/worksheet/sheet_calc_pr'
-  require 'axlsx/workbook/worksheet/auto_filter/auto_filter'
-  require 'axlsx/workbook/worksheet/date_time_converter'
-  require 'axlsx/workbook/worksheet/protected_range'
-  require 'axlsx/workbook/worksheet/protected_ranges'
-  require 'axlsx/workbook/worksheet/rich_text_run'
-  require 'axlsx/workbook/worksheet/rich_text'
-  require 'axlsx/workbook/worksheet/cell_serializer'
-  require 'axlsx/workbook/worksheet/cell'
-  require 'axlsx/workbook/worksheet/page_margins'
-  require 'axlsx/workbook/worksheet/page_set_up_pr'
-  require 'axlsx/workbook/worksheet/outline_pr'
-  require 'axlsx/workbook/worksheet/page_setup'
-  require 'axlsx/workbook/worksheet/header_footer'
-  require 'axlsx/workbook/worksheet/print_options'
-  require 'axlsx/workbook/worksheet/cfvo'
-  require 'axlsx/workbook/worksheet/cfvos'
-  require 'axlsx/workbook/worksheet/color_scale'
-  require 'axlsx/workbook/worksheet/data_bar'
-  require 'axlsx/workbook/worksheet/icon_set'
-  require 'axlsx/workbook/worksheet/conditional_formatting'
-  require 'axlsx/workbook/worksheet/conditional_formatting_rule'
-  require 'axlsx/workbook/worksheet/conditional_formattings'
-  require 'axlsx/workbook/worksheet/row'
-  require 'axlsx/workbook/worksheet/col'
-  require 'axlsx/workbook/worksheet/cols'
-  require 'axlsx/workbook/worksheet/comments'
-  require 'axlsx/workbook/worksheet/comment'
-  require 'axlsx/workbook/worksheet/merged_cells'
-  require 'axlsx/workbook/worksheet/sheet_protection'
-  require 'axlsx/workbook/worksheet/sheet_pr'
-  require 'axlsx/workbook/worksheet/dimension'
-  require 'axlsx/workbook/worksheet/sheet_data'
-  require 'axlsx/workbook/worksheet/worksheet_drawing'
-  require 'axlsx/workbook/worksheet/worksheet_comments'
-  require 'axlsx/workbook/worksheet/worksheet_hyperlink'
-  require 'axlsx/workbook/worksheet/worksheet_hyperlinks'
-  require 'axlsx/workbook/worksheet/break'
-  require 'axlsx/workbook/worksheet/row_breaks'
-  require 'axlsx/workbook/worksheet/col_breaks'
-  require 'axlsx/workbook/workbook_view'
-  require 'axlsx/workbook/workbook_views'
-  require 'axlsx/workbook/worksheet/worksheet'
-  require 'axlsx/workbook/shared_strings_table'
-  require 'axlsx/workbook/defined_name'
-  require 'axlsx/workbook/defined_names'
-  require 'axlsx/workbook/worksheet/table_style_info'
-  require 'axlsx/workbook/worksheet/table'
-  require 'axlsx/workbook/worksheet/tables'
-  require 'axlsx/workbook/worksheet/pivot_table_cache_definition'
-  require 'axlsx/workbook/worksheet/pivot_table'
-  require 'axlsx/workbook/worksheet/pivot_tables'
-  require 'axlsx/workbook/worksheet/data_validation'
-  require 'axlsx/workbook/worksheet/data_validations'
-  require 'axlsx/workbook/worksheet/sheet_view'
-  require 'axlsx/workbook/worksheet/sheet_format_pr'
-  require 'axlsx/workbook/worksheet/pane'
-  require 'axlsx/workbook/worksheet/selection'
+  autoload :SheetCalcPr,              'axlsx/workbook/worksheet/sheet_calc_pr'
+  autoload :AutoFilter,               'axlsx/workbook/worksheet/auto_filter/auto_filter'
+  autoload :FilterColumn,             'axlsx/workbook/worksheet/auto_filter/filter_column'
+  autoload :Filters,                  'axlsx/workbook/worksheet/auto_filter/filters'
+  autoload :SortState,                'axlsx/workbook/worksheet/auto_filter/sort_state'
+  autoload :SortCondition,            'axlsx/workbook/worksheet/auto_filter/sort_condition'
+  autoload :DateTimeConverter,        'axlsx/workbook/worksheet/date_time_converter'
+  autoload :ProtectedRange,           'axlsx/workbook/worksheet/protected_range'
+  autoload :ProtectedRanges,          'axlsx/workbook/worksheet/protected_ranges'
+  autoload :RichTextRun,              'axlsx/workbook/worksheet/rich_text_run'
+  autoload :RichText,                 'axlsx/workbook/worksheet/rich_text'
+  autoload :CellSerializer,           'axlsx/workbook/worksheet/cell_serializer'
+  autoload :Cell,                     'axlsx/workbook/worksheet/cell'
+  autoload :PageMargins,              'axlsx/workbook/worksheet/page_margins'
+  autoload :PageSetUpPr,              'axlsx/workbook/worksheet/page_set_up_pr'
+  autoload :OutlinePr,                'axlsx/workbook/worksheet/outline_pr'
+  autoload :PageSetup,                'axlsx/workbook/worksheet/page_setup'
+  autoload :HeaderFooter,             'axlsx/workbook/worksheet/header_footer'
+  autoload :PrintOptions,             'axlsx/workbook/worksheet/print_options'
+  autoload :Cfvo,                     'axlsx/workbook/worksheet/cfvo'
+  autoload :Cfvos,                    'axlsx/workbook/worksheet/cfvos'
+  autoload :ColorScale,               'axlsx/workbook/worksheet/color_scale'
+  autoload :DataBar,                  'axlsx/workbook/worksheet/data_bar'
+  autoload :IconSet,                  'axlsx/workbook/worksheet/icon_set'
+  autoload :ConditionalFormatting,    'axlsx/workbook/worksheet/conditional_formatting'
+  autoload :ConditionalFormattingRule, 'axlsx/workbook/worksheet/conditional_formatting_rule'
+  autoload :ConditionalFormattings,   'axlsx/workbook/worksheet/conditional_formattings'
+  autoload :Row,                      'axlsx/workbook/worksheet/row'
+  autoload :Col,                      'axlsx/workbook/worksheet/col'
+  autoload :Cols,                     'axlsx/workbook/worksheet/cols'
+  autoload :Comments,                 'axlsx/workbook/worksheet/comments'
+  autoload :Comment,                  'axlsx/workbook/worksheet/comment'
+  autoload :MergedCells,              'axlsx/workbook/worksheet/merged_cells'
+  autoload :SheetProtection,          'axlsx/workbook/worksheet/sheet_protection'
+  autoload :SheetPr,                  'axlsx/workbook/worksheet/sheet_pr'
+  autoload :Dimension,                'axlsx/workbook/worksheet/dimension'
+  autoload :SheetData,                'axlsx/workbook/worksheet/sheet_data'
+  autoload :WorksheetDrawing,         'axlsx/workbook/worksheet/worksheet_drawing'
+  autoload :WorksheetComments,        'axlsx/workbook/worksheet/worksheet_comments'
+  autoload :WorksheetHyperlink,       'axlsx/workbook/worksheet/worksheet_hyperlink'
+  autoload :WorksheetHyperlinks,      'axlsx/workbook/worksheet/worksheet_hyperlinks'
+  autoload :Break,                    'axlsx/workbook/worksheet/break'
+  autoload :RowBreaks,                'axlsx/workbook/worksheet/row_breaks'
+  autoload :ColBreaks,                'axlsx/workbook/worksheet/col_breaks'
+  autoload :WorkbookView,             'axlsx/workbook/workbook_view'
+  autoload :WorkbookViews,            'axlsx/workbook/workbook_views'
+  autoload :Worksheet,                'axlsx/workbook/worksheet/worksheet'
+  autoload :BorderCreator,            'axlsx/workbook/worksheet/border_creator'
+  autoload :SharedStringsTable,       'axlsx/workbook/shared_strings_table'
+  autoload :DefinedName,              'axlsx/workbook/defined_name'
+  autoload :DefinedNames,             'axlsx/workbook/defined_names'
+  autoload :TableStyleInfo,           'axlsx/workbook/worksheet/table_style_info'
+  autoload :Table,                    'axlsx/workbook/worksheet/table'
+  autoload :Tables,                   'axlsx/workbook/worksheet/tables'
+  autoload :PivotTableCacheDefinition, 'axlsx/workbook/worksheet/pivot_table_cache_definition'
+  autoload :PivotTable,               'axlsx/workbook/worksheet/pivot_table'
+  autoload :PivotTables,              'axlsx/workbook/worksheet/pivot_tables'
+  autoload :DataValidation,           'axlsx/workbook/worksheet/data_validation'
+  autoload :DataValidations,          'axlsx/workbook/worksheet/data_validations'
+  autoload :SheetView,                'axlsx/workbook/worksheet/sheet_view'
+  autoload :SheetFormatPr,            'axlsx/workbook/worksheet/sheet_format_pr'
+  autoload :Pane,                     'axlsx/workbook/worksheet/pane'
+  autoload :Selection,                'axlsx/workbook/worksheet/selection'
 
   # The Workbook class is an xlsx workbook that manages worksheets, charts, drawings and styles.
-  # The following parts of the Office Open XML spreadsheet specification are not implimented in this version.
+  # The following parts of the Office Open XML spreadsheet specification are not implemented in this version.
   #
   #   bookViews
   #   calcPr
@@ -184,6 +189,12 @@ module Axlsx
       @styles
     end
 
+    # The theme associated with this workbook
+    # @return [Theme]
+    def theme
+      @theme ||= Theme.new
+    end
+
     # An array that holds all cells with styles
     # @return Set
     def styled_cells
@@ -217,11 +228,11 @@ module Axlsx
     # Indicates if the epoc date for serialization should be 1904. If false, 1900 is used.
     @@date1904 = false
 
-    # A quick helper to retrive a worksheet by name
+    # A quick helper to retrieve a worksheet by name
     # @param [String] name The name of the sheet you are looking for
     # @return [Worksheet] The sheet found, or nil
     def sheet_by_name(name)
-      encoded_name = Axlsx.coder.encode(name)
+      encoded_name = Axlsx.escape_xml(name)
       @worksheets.find { |sheet| sheet.name == encoded_name }
     end
 
@@ -243,6 +254,7 @@ module Axlsx
       @font_scale_divisor = FONT_SCALE_DIVISOR
 
       self.escape_formulas = options[:escape_formulas].nil? ? Axlsx.escape_formulas : options[:escape_formulas]
+      self.secure_formulas = options[:secure_formulas].nil? ? Axlsx.secure_formulas : options[:secure_formulas]
       self.date1904 = !options[:date1904].nil? && options[:date1904]
       yield self if block_given?
     end
@@ -283,6 +295,17 @@ module Axlsx
     def escape_formulas=(value)
       Axlsx.validate_boolean(value)
       @escape_formulas = value
+    end
+
+    # Whether to apply quotePrefix protection to cells starting with dangerous formula prefixes.
+    # @return [Boolean]
+    attr_reader :secure_formulas
+
+    # Sets whether to apply quotePrefix protection to dangerous formula prefixes.
+    # @param [Boolean] value The value to set.
+    def secure_formulas=(value)
+      Axlsx.validate_boolean(value)
+      @secure_formulas = value
     end
 
     # Indicates if the workbook should use autowidths or not.
@@ -373,6 +396,7 @@ module Axlsx
         r << Relationship.new(pivot_table.cache_definition, PIVOT_TABLE_CACHE_DEFINITION_R, format(PIVOT_TABLE_CACHE_DEFINITION_PN, index + 1))
       end
       r << Relationship.new(self, STYLES_R, STYLES_PN)
+      r << Relationship.new(self, THEME_R, THEME_PN)
       if use_shared_strings
         r << Relationship.new(self, SHARED_STRINGS_R, SHARED_STRINGS_PN)
       end
@@ -386,7 +410,7 @@ module Axlsx
     end
 
     # The xml:space attribute for the worksheet.
-    # This determines how whitespace is handled withing the document.
+    # This determines how whitespace is handled within the document.
     # The most relevant part being whitespace in the cell text.
     # allowed values are :preserve and :default. Axlsx uses :preserve unless
     # you explicily set this to :default.

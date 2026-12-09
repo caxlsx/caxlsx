@@ -8,18 +8,25 @@ group :development, :test do
   gem 'yard'
 
   if RUBY_VERSION >= '2.7'
-    gem 'rubocop', '~> 1.59.0'
-    gem 'rubocop-minitest', '~> 0.34.1'
-    gem 'rubocop-performance', '~> 1.20.0'
+    gem 'rubocop', '1.92.3'
+    gem 'rubocop-minitest', '0.41.0'
+    gem 'rubocop-packaging', '0.6.0'
+    gem 'rubocop-performance', '1.27.0'
   end
 end
 
 group :test do
   gem 'rake'
   gem 'simplecov'
-  gem 'test-unit'
+  gem 'minitest'
   gem 'timecop'
   gem 'webmock'
+  gem 'rspec-mocks'
+  gem 'win32ole', platforms: [:mingw, :x64_mingw, :mswin, :mswin64]
+
+  if RUBY_ENGINE == 'ruby'
+    gem 'ooxml_crypt'
+  end
 end
 
 group :profile do

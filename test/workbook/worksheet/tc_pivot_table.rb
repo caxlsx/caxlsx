@@ -10,7 +10,7 @@ def shared_test_pivot_table_xml_validity(pivot_table)
   assert_empty(errors)
 end
 
-class TestPivotTable < Test::Unit::TestCase
+class TestPivotTable < Minitest::Test
   def setup
     p = Axlsx::Package.new
     @ws = p.workbook.add_worksheet
@@ -30,7 +30,7 @@ class TestPivotTable < Test::Unit::TestCase
     assert_equal('G5:G6', pivot_table.ref, 'ref assigned from first parameter')
     assert_equal('A1:D5', pivot_table.range, 'range assigned from second parameter')
     assert_equal('PivotTable1', pivot_table.name, 'name automatically generated')
-    assert(pivot_table.is_a?(Axlsx::PivotTable), "must create a pivot table")
+    assert_kind_of(Axlsx::PivotTable, pivot_table, "must create a pivot table")
     assert_equal(@ws.workbook.pivot_tables.last, pivot_table, "must be added to workbook pivot tables collection")
     assert_equal(@ws.pivot_tables.last, pivot_table, "must be added to worksheet pivot tables collection")
   end
@@ -106,14 +106,25 @@ class TestPivotTable < Test::Unit::TestCase
     shared_test_pivot_table_xml_validity(pivot_table)
   end
 
+  def test_grand_totals
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5', { grand_totals: :row_only }) do |pt|
+      pt.data = ['Sales']
+      pt.rows = ['Year', 'Month']
+    end
+
+    assert_equal(:row_only, pivot_table.grand_totals)
+
+    shared_test_pivot_table_xml_validity(pivot_table)
+  end
+
   def test_header_indices
     pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5')
 
-    assert_equal(0,   pivot_table.header_index_of('Year'))
-    assert_equal(1,   pivot_table.header_index_of('Month'))
-    assert_equal(2,   pivot_table.header_index_of('Region'))
-    assert_equal(3,   pivot_table.header_index_of('Type'))
-    assert_equal(4,   pivot_table.header_index_of('Sales'))
+    assert_equal(0, pivot_table.header_index_of('Year'))
+    assert_equal(1, pivot_table.header_index_of('Month'))
+    assert_equal(2, pivot_table.header_index_of('Region'))
+    assert_equal(3, pivot_table.header_index_of('Type'))
+    assert_equal(4, pivot_table.header_index_of('Sales'))
     assert_nil(pivot_table.header_index_of('Missing'))
     assert_equal(%w(A1 B1 C1 D1 E1), pivot_table.header_cell_refs)
   end
@@ -173,7 +184,7 @@ class TestPivotTable < Test::Unit::TestCase
   end
 
   def test_pivot_table_with_more_than_one_data_row
-    ### https://github.com/caxlsx/caxlsx/issues/110
+    # https://github.com/caxlsx/caxlsx/issues/110
 
     pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5') do |pt|
       pt.rows = ["Date", "Name"]
@@ -202,8 +213,70 @@ class TestPivotTable < Test::Unit::TestCase
     assert_equal('2', doc.at_css('colItems i[i=2] x')['v'])
   end
 
+  def test_data_field_name_uses_count_label_for_count_nums_subtotal
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5') do |pt|
+      pt.data = [{ ref: "Sales", subtotal: 'countNums' }]
+    end
+    doc = Nokogiri::XML(pivot_table.to_xml_string)
+
+    assert_equal('Count of Sales', doc.at_css('dataFields dataField')['name'])
+  end
+
+  def test_add_pivot_table_with_custom_name_on_data_field
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5') do |pt|
+      pt.data = [{ ref: "Sales", name: "Total Sales" }]
+    end
+    doc = Nokogiri::XML(pivot_table.to_xml_string)
+
+    assert_equal('Total Sales', doc.at_css('dataFields dataField')['name'])
+    shared_test_pivot_table_xml_validity(pivot_table)
+  end
+
+  def test_data_field_name_defaults_to_subtotal_of_ref_when_name_not_given
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5') do |pt|
+      pt.data = [{ ref: "Sales" }]
+    end
+    doc = Nokogiri::XML(pivot_table.to_xml_string)
+
+    assert_equal('Sum of Sales', doc.at_css('dataFields dataField')['name'])
+  end
+
+  def test_use_auto_formatting
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5') do |pt|
+      pt.data = ['Sales']
+    end
+
+    assert(pivot_table.use_auto_formatting)
+    assert_includes(pivot_table.to_xml_string, 'useAutoFormatting="1"')
+
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5', { use_auto_formatting: false }) do |pt|
+      pt.data = ['Sales']
+    end
+
+    refute(pivot_table.use_auto_formatting)
+    assert_includes(pivot_table.to_xml_string, 'useAutoFormatting="0"')
+    shared_test_pivot_table_xml_validity(pivot_table)
+  end
+
+  def test_apply_width_height_formats
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5') do |pt|
+      pt.data = ['Sales']
+    end
+
+    assert(pivot_table.apply_width_height_formats)
+    assert_includes(pivot_table.to_xml_string, 'applyWidthHeightFormats="1"')
+
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5', { apply_width_height_formats: false }) do |pt|
+      pt.data = ['Sales']
+    end
+
+    refute(pivot_table.apply_width_height_formats)
+    assert_includes(pivot_table.to_xml_string, 'applyWidthHeightFormats="0"')
+    shared_test_pivot_table_xml_validity(pivot_table)
+  end
+
   def test_pivot_table_with_only_one_data_row
-    ### https://github.com/caxlsx/caxlsx/issues/110
+    # https://github.com/caxlsx/caxlsx/issues/110
 
     pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5') do |pt|
       pt.rows = ["Date", "Name"]
@@ -218,5 +291,32 @@ class TestPivotTable < Test::Unit::TestCase
     assert_includes(xml, 'colItems')
 
     refute_includes(xml, 'colFields')
+  end
+
+  def test_pivot_table_with_columns_and_more_than_one_data_field
+    # https://github.com/caxlsx/caxlsx/issues/414
+
+    pivot_table = @ws.add_pivot_table('G5:G6', 'A1:E5') do |pt|
+      pt.rows = ['Year']
+      pt.columns = ['Type']
+      pt.data = [
+        { ref: 'Sales' },
+        { ref: 'Month' }
+      ]
+    end
+
+    xml = pivot_table.to_xml_string
+    doc = Nokogiri::XML(xml)
+
+    assert_includes(xml, 'colItems')
+
+    assert_equal('2', doc.at_css('colFields')['count'])
+    assert_equal('-2', doc.css('colFields field').last['x'])
+
+    assert_equal('2', doc.at_css('colItems')['count'])
+    assert_nil(doc.at_css('colItems i')['x'])
+    assert_equal('1', doc.at_css('colItems i[i=1] x')['v'])
+
+    shared_test_pivot_table_xml_validity(pivot_table)
   end
 end

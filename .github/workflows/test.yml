@@ -1,13 +1,13 @@
 name: Test
 on:
   push:
-    branches: ['*']
+    branches: ["*"]
   pull_request:
-    branches: ['*']
+    branches: ["*"]
 
 jobs:
   test_ruby_versions:
-    runs-on: ubuntu-20.04
+    runs-on: ${{matrix.os || 'ubuntu-latest'}}
 
     continue-on-error: ${{ matrix.allow_failures == 'allow failures' || false }}
 
@@ -17,29 +17,41 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+        ruby:
+          - '2.6'
+          - '2.7'
+          - '3.0'
+          - '3.1'
+          - '3.2'
+          - '3.3'
+          - '3.4'
+          - '4.0'
+          - jruby-9.3
+          - jruby-9.4
+          - jruby-10.0
+          - jruby-10.1
         include:
-          - ruby: 2.6
-          - ruby: 2.7
-          - ruby: "3.0" ### must be quoted otherwise will be treated as "3" which resolves to latest 3.x version
-          - ruby: 3.1
-          - ruby: 3.2
-          - ruby: 3.3
-          - ruby: jruby-9.3
-          - ruby: jruby-9.4
           - ruby: head
             allow_failures: 'allow failures'
           - ruby: jruby-head
             allow_failures: 'allow failures'
+        exclude:
+          - ruby: jruby-9.4
+            os: windows-latest
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-    - name: Install ruby
-      uses: ruby/setup-ruby@v1
-      with:
-        ruby-version: "${{ matrix.ruby }}"
-        bundler-cache: true
+      - name: Install ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "${{ matrix.ruby }}"
+          bundler-cache: true
 
-    - name: Run tests
-      run: |
-        bundle exec rake
+      - name: Run tests
+        run: |
+          bundle exec rake

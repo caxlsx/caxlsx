@@ -79,6 +79,9 @@ module Axlsx
   # shared strings namespace
   SHARED_STRINGS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings"
 
+  # theme rels namespace
+  THEME_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme"
+
   # drawing rels namespace
   DRAWING_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing"
 
@@ -133,6 +136,9 @@ module Axlsx
   # shared strings content type
   SHARED_STRINGS_CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"
 
+  # theme content type
+  THEME_CT = "application/vnd.openxmlformats-officedocument.theme+xml"
+
   # core content type
   CORE_CT = "application/vnd.openxmlformats-package.core-properties+xml"
 
@@ -186,6 +192,9 @@ module Axlsx
 
   # shared_strings  part
   SHARED_STRINGS_PN = "sharedStrings.xml"
+
+  # theme part
+  THEME_PN = "theme/theme1.xml"
 
   # app part
   APP_PN = "docProps/app.xml"
@@ -259,7 +268,10 @@ module Axlsx
   # drawing validation schema
   DRAWING_XSD = "#{SCHEMA_BASE}dml-spreadsheetDrawing.xsd"
 
-  # number format id for pecentage formatting using the default formatting id.
+  # theme validation schema
+  THEME_XSD = "#{SCHEMA_BASE}dml-main.xsd"
+
+  # number format id for percentage formatting using the default formatting id.
   NUM_FMT_PERCENT = 9
 
   # number format id for date format like 2011/11/13
@@ -404,7 +416,7 @@ module Axlsx
   CONTROL_CHARS = pattern.freeze
 
   # ISO 8601 date recognition
-  ISO_8601_REGEX = /\A(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-(3[0-1]|0[1-9]|[1-2][0-9])T(2[0-3]|[0-1][0-9]):([0-5][0-9]):([0-5][0-9])(\.[0-9]+)?(Z|[+-](?:2[0-3]|[0-1][0-9]):[0-5][0-9])?\Z/.freeze
+  ISO_8601_REGEX = /\A(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-(3[0-1]|0[1-9]|[1-2][0-9])T(2[0-3]|[0-1][0-9]):([0-5][0-9]):([0-5][0-9])(\.[0-9]+)?\Z/.freeze
 
   # FLOAT recognition
   SAFE_FLOAT_REGEX = /\A[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]{1,2})?\Z/.freeze
@@ -422,6 +434,11 @@ module Axlsx
 
   # Trailing character that indicates an array formula.
   ARRAY_FORMULA_SUFFIX = '}'
+
+  # Characters that can trigger formula evaluation in Excel upon user interaction,
+  # even when stored as plain strings. Used by secure_formulas to apply quotePrefix protection.
+  # See: https://owasp.org/www-community/attacks/CSV_Injection
+  SECONDARY_FORMULA_PREFIXES = ['+', '-', '@'].freeze
 
   BOOLEAN_VALUES = [true, false].freeze
 end

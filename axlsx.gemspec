@@ -16,12 +16,16 @@ Gem::Specification.new do |s|
   MSG
   s.files = Dir.glob("{lib/**/*,examples/**/*.rb,examples/**/*.jpeg}") + %w[LICENSE README.md Rakefile CHANGELOG.md .yardopts .yardopts_guide]
 
-  s.metadata = { 'rubygems_mfa_required' => 'true' }
+  s.metadata = {
+    'bug_tracker_uri' => 'https://github.com/caxlsx/caxlsx/issues',
+    'changelog_uri' => 'https://github.com/caxlsx/caxlsx/blob/master/CHANGELOG.md',
+    'source_code_uri' => 'https://github.com/caxlsx/caxlsx',
+    'rubygems_mfa_required' => 'true'
+  }
 
-  s.add_runtime_dependency "htmlentities", "~> 4.3", '>= 4.3.4'
-  s.add_runtime_dependency "marcel", '~> 1.0'
-  s.add_runtime_dependency 'nokogiri', '~> 1.10', '>= 1.10.4'
-  s.add_runtime_dependency 'rubyzip', '>= 1.3.0', '< 3'
+  s.add_dependency "marcel", '>= 1', '< 3'
+  s.add_dependency 'nokogiri', '~> 1.10', '>= 1.10.4'
+  s.add_dependency 'rubyzip', '>= 2.4', '< 4'
 
   s.required_ruby_version = '>= 2.6'
   s.require_path = 'lib'

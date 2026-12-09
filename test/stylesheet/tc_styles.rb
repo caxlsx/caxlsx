@@ -2,7 +2,7 @@
 
 require 'tc_helper'
 
-class TestStyles < Test::Unit::TestCase
+class TestStyles < Minitest::Test
   def setup
     @styles = Axlsx::Styles.new
   end
@@ -23,7 +23,7 @@ class TestStyles < Test::Unit::TestCase
 
     assert_equal(@styles.borders.size, border_count + 1)
     assert_equal("FFFF0000", @styles.borders.last.prs.last.color.rgb)
-    assert_raise(ArgumentError) { @styles.add_style border: { color: "FFFF0000" } }
+    assert_raises(ArgumentError) { @styles.add_style border: { color: "FFFF0000" } }
     assert_equal(4, @styles.borders.last.prs.size)
   end
 
@@ -41,7 +41,7 @@ class TestStyles < Test::Unit::TestCase
 
     @styles.add_style(border: borders_array)
 
-    assert_equal(@styles.borders.size, (prev_border_count + 1))
+    assert_equal(@styles.borders.size, prev_border_count + 1)
 
     current_border = @styles.borders.last
 
@@ -59,7 +59,7 @@ class TestStyles < Test::Unit::TestCase
     parts = @styles.borders.last.prs
 
     parts.each { |pr| assert_equal("0000FFFF", pr.color.rgb, "Style is applied to #{pr.name} properly") }
-    assert_equal(2, (parts.map { |pr| pr.name.to_s }.sort && ['bottom', 'top']).size, "specify two edges, and you get two border prs")
+    assert_equal(2, (parts.map { |pr| pr.name.to_s }.sort & ['bottom', 'top']).size, "specify two edges, and you get two border prs")
   end
 
   def test_do_not_alter_options_in_add_style
@@ -67,8 +67,17 @@ class TestStyles < Test::Unit::TestCase
     options = { border: { style: :thin, color: "FF000000" } }
     @styles.add_style options
 
-    assert_equal(:thin, options[:border][:style], 'thin style is stil in option')
-    assert_equal("FF000000", options[:border][:color], 'color is stil in option')
+    assert_equal(:thin, options[:border][:style], 'thin style is still in option')
+    assert_equal("FF000000", options[:border][:color], 'color is still in option')
+  end
+
+  def test_frozen_hash_in_add_style
+    # This should test all options, but for now - just the bits that we know caused some pain
+    options = { border: { style: :thin, color: "FF000000" } }.freeze
+    refute_raises { @styles.add_style options }
+
+    assert_equal(:thin, options[:border][:style], 'thin style is still in option')
+    assert_equal("FF000000", options[:border][:color], 'color is still in option')
   end
 
   def test_parse_num_fmt
@@ -80,21 +89,21 @@ class TestStyles < Test::Unit::TestCase
     @styles.parse_num_fmt_options(f_code)
 
     assert_equal(@styles.numFmts.last.numFmtId, max + 1, "new numfmts gets next available id")
-    assert(@styles.parse_num_fmt_options(num_fmt).is_a?(Integer), "Should return the provided num_fmt if not dxf")
-    assert(@styles.parse_num_fmt_options(num_fmt.merge({ type: :dxf })).is_a?(Axlsx::NumFmt), "Makes a new NumFmt if dxf")
+    assert_kind_of(Integer, @styles.parse_num_fmt_options(num_fmt), "Should return the provided num_fmt if not dxf")
+    assert_kind_of(Axlsx::NumFmt, @styles.parse_num_fmt_options(num_fmt.merge({ type: :dxf })), "Makes a new NumFmt if dxf")
   end
 
   def test_parse_border_options_hash_required_keys
-    assert_raise(ArgumentError, "Require color key") { @styles.parse_border_options(border: { style: :thin }) }
-    assert_raise(ArgumentError, "Require style key") { @styles.parse_border_options(border: { color: "FF0d0d0d" }) }
-    assert_nothing_raised { @styles.parse_border_options(border: { style: :thin, color: "FF000000" }) }
+    assert_raises(ArgumentError, "Require color key") { @styles.parse_border_options(border: { style: :thin }) }
+    assert_raises(ArgumentError, "Require style key") { @styles.parse_border_options(border: { color: "FF0d0d0d" }) }
+    refute_raises { @styles.parse_border_options(border: { style: :thin, color: "FF000000" }) }
   end
 
   def test_parse_border_basic_options
     b_opts = { border: { diagonalUp: 1, edges: [:left, :right], color: "FFDADADA", style: :thick } }
     b = @styles.parse_border_options b_opts
 
-    assert(b.is_a?(Integer))
+    assert_kind_of(Integer, b)
     assert_equal(@styles.parse_border_options(b_opts.merge({ type: :dxf })).class, Axlsx::Border)
     assert_equal(1, @styles.borders.last.diagonalUp, "border options are passed in to the initializer")
   end
@@ -110,8 +119,8 @@ class TestStyles < Test::Unit::TestCase
 
     assert_nil(top, "unspecified top edge should not be created")
     assert_nil(bottom, "unspecified bottom edge should not be created")
-    assert(left.is_a?(Axlsx::BorderPr), "specified left edge is set")
-    assert(right.is_a?(Axlsx::BorderPr), "specified right edge is set")
+    assert_kind_of(Axlsx::BorderPr, left, "specified left edge is set")
+    assert_kind_of(Axlsx::BorderPr, right, "specified right edge is set")
     assert_equal(left.style, right.style, "edge parts have the same style")
     assert_equal(:thick, left.style, "the style is THICK")
     assert_equal(right.color.rgb, left.color.rgb, "edge parts are colors are the same")
@@ -124,7 +133,7 @@ class TestStyles < Test::Unit::TestCase
 
   def test_parse_border_options_integer_xf
     assert_equal(1, @styles.parse_border_options(border: 1))
-    assert_raise(ArgumentError, "unknown border index") { @styles.parse_border_options(border: 100) }
+    assert_raises(ArgumentError, "unknown border index") { @styles.parse_border_options(border: 100) }
   end
 
   def test_parse_border_options_integer_dxf
@@ -132,12 +141,12 @@ class TestStyles < Test::Unit::TestCase
     b = @styles.parse_border_options(b_opts)
     b2 = @styles.parse_border_options(border: b, type: :dxf)
 
-    assert(b2.is_a?(Axlsx::Border), "Cloned existing border object")
+    assert_kind_of(Axlsx::Border, b2, "Cloned existing border object")
   end
 
   def test_parse_alignment_options
     assert_nil(@styles.parse_alignment_options, "noop if :alignment is not set")
-    assert(@styles.parse_alignment_options(alignment: {}).is_a?(Axlsx::CellAlignment))
+    assert_kind_of(Axlsx::CellAlignment, @styles.parse_alignment_options(alignment: {}))
   end
 
   def test_parse_font_using_defaults
@@ -173,7 +182,7 @@ class TestStyles < Test::Unit::TestCase
     }
 
     assert_nil(@styles.parse_font_options, "noop if no font keys are set")
-    assert(@styles.parse_font_options(b: 1).is_a?(Integer), "return index of font if not :dxf type")
+    assert_kind_of(Integer, @styles.parse_font_options(b: 1), "return index of font if not :dxf type")
     assert_equal(@styles.parse_font_options(b: 1, type: :dxf).class, Axlsx::Font, "return font object if :dxf type")
 
     f = @styles.parse_font_options(options.merge(type: :dxf))
@@ -188,11 +197,38 @@ class TestStyles < Test::Unit::TestCase
 
   def test_parse_fill_options
     assert_nil(@styles.parse_fill_options, "noop if no fill keys are set")
-    assert(@styles.parse_fill_options(bg_color: "DE").is_a?(Integer), "return index of fill if not :dxf type")
-    assert_equal(@styles.parse_fill_options(bg_color: "DE", type: :dxf).class, Axlsx::Fill, "return fill object if :dxf type")
-    f = @styles.parse_fill_options(bg_color: "DE", type: :dxf)
 
-    assert_equal("FFDEDEDE", f.fill_type.bgColor.rgb)
+    assert_instance_of(Axlsx::Fill, @styles.parse_fill_options(bg_color: "AB", type: :dxf), "return fill object if :dxf type")
+    @styles.parse_fill_options(bg_color: "CD", type: :dxf).tap do |fill|
+      assert_equal("FFCDCDCD", fill.fill_type.bgColor.rgb)
+      assert_equal(:solid, fill.fill_type.patternType)
+    end
+
+    assert_instance_of(Integer, @styles.parse_fill_options(bg_color: "AB"), "return index of fill if not :dxf type")
+    @styles.parse_fill_options(bg_color: "DE").tap do |fill_id|
+      fill = @styles.fills[fill_id]
+
+      assert_equal("FFDEDEDE", fill.fill_type.fgColor.rgb)
+      assert_equal(:solid, fill.fill_type.patternType)
+    end
+  end
+
+  def test_parse_fill_options_fill_type
+    @styles.parse_fill_options(pattern_type: :darkHorizontal, pattern_bg_color: 'AB', pattern_fg_color: 'BC', type: :dxf).tap do |fill|
+      assert_equal("FFABABAB", fill.fill_type.bgColor.rgb)
+      assert_equal("FFBCBCBC", fill.fill_type.fgColor.rgb)
+      assert_equal(:darkHorizontal, fill.fill_type.patternType)
+    end
+
+    @styles.parse_fill_options(pattern_type: :darkHorizontal, bg_color: 'AB', type: :dxf).tap do |fill|
+      assert_equal("FFABABAB", fill.fill_type.bgColor.rgb, "use bg_color if pattern_bg_color is not defined")
+    end
+
+    assert_output(nil, /Both `bg_color` and `pattern_bg_color` got defined/) do
+      @styles.parse_fill_options(pattern_type: :darkHorizontal, bg_color: 'AB', pattern_bg_color: 'BC', type: :dxf).tap do |fill|
+        assert_equal("FFBCBCBC", fill.fill_type.bgColor.rgb, "use pattern_bg_color if both bg_color and pattern_bg_color is defined")
+      end
+    end
   end
 
   def test_parse_protection_options
@@ -212,21 +248,21 @@ class TestStyles < Test::Unit::TestCase
     assert_equal(@styles.cellXfs.size, xf_count + 1)
     xf = @styles.cellXfs.last
 
-    assert_equal(xf.fillId, (@styles.fills.size - 1), "points to the last created fill")
+    assert_equal(xf.fillId, @styles.fills.size - 1, "points to the last created fill")
     assert_equal("FF000000", @styles.fills.last.fill_type.fgColor.rgb, "fill created with color")
 
-    assert_equal(xf.fontId, (@styles.fonts.size - 1), "points to the last created font")
+    assert_equal(xf.fontId, @styles.fonts.size - 1, "points to the last created font")
     assert_equal(13, @styles.fonts.last.sz, "font sz applied")
     assert_equal("FFFFFFFF", @styles.fonts.last.color.rgb, "font color applied")
 
     assert_equal(xf.borderId, Axlsx::STYLE_THIN_BORDER, "border id is set")
     assert_equal(xf.numFmtId, Axlsx::NUM_FMT_PERCENT, "number format id is set")
 
-    assert(xf.alignment.is_a?(Axlsx::CellAlignment), "alignment was created")
+    assert_kind_of(Axlsx::CellAlignment, xf.alignment, "alignment was created")
     assert_equal(:left, xf.alignment.horizontal, "horizontal alignment applied")
     assert(xf.protection.hidden, "hidden protection set")
     assert(xf.protection.locked, "cell locking set")
-    assert_raise(ArgumentError, "should reject invalid borderId") { @styles.add_style border: 2 }
+    assert_raises(ArgumentError, "should reject invalid borderId") { @styles.add_style border: 2 }
 
     assert(xf.applyProtection, "protection applied")
     assert(xf.applyBorder, "border applied")
@@ -240,7 +276,7 @@ class TestStyles < Test::Unit::TestCase
 
     assert_equal(@styles.borders.size, border_count, "styles borders not affected")
     assert_equal("FFFF0000", @styles.dxfs.last.border.prs.last.color.rgb)
-    assert_raise(ArgumentError) { @styles.add_style border: { color: "FFFF0000" }, type: :dxf }
+    assert_raises(ArgumentError) { @styles.add_style border: { color: "FFFF0000" }, type: :dxf }
     assert_equal(4, @styles.borders.last.prs.size)
   end
 
@@ -261,14 +297,14 @@ class TestStyles < Test::Unit::TestCase
     assert_equal(font_count, @styles.fonts.size, "font not created under styles")
     assert_equal(fill_count, @styles.fills.size, "fill not created under styles")
 
-    assert(dxf.border.is_a?(Axlsx::Border), "border is set")
+    assert_kind_of(Axlsx::Border, dxf.border, "border is set")
     assert_nil(dxf.numFmt, "number format is not set")
 
-    assert(dxf.alignment.is_a?(Axlsx::CellAlignment), "alignment was created")
+    assert_kind_of(Axlsx::CellAlignment, dxf.alignment, "alignment was created")
     assert_equal(:left, dxf.alignment.horizontal, "horizontal alignment applied")
     assert(dxf.protection.hidden, "hidden protection set")
     assert(dxf.protection.locked, "cell locking set")
-    assert_raise(ArgumentError, "should reject invalid borderId") { @styles.add_style border: 3 }
+    assert_raises(ArgumentError, "should reject invalid borderId") { @styles.add_style border: 3 }
   end
 
   def test_multiple_dxf
@@ -305,7 +341,7 @@ class TestStyles < Test::Unit::TestCase
   end
 
   def test_border_top_without_border_regression
-    ### https://github.com/axlsx-styler-gem/axlsx_styler/issues/31
+    # https://github.com/axlsx-styler-gem/axlsx_styler/issues/31
 
     borders = {
       top: { style: :double, color: '0000FF' },

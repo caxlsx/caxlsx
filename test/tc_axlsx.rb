@@ -2,9 +2,9 @@
 
 require 'tc_helper'
 
-class TestAxlsx < Test::Unit::TestCase
-  # rubocop:disable Layout/HashAlignment
+class TestAxlsx < Minitest::Test
   def setup_wide
+    # rubocop:disable-next Layout/HashAlignment
     @wide_test_points = {
       "A3"    =>                              0,
       "Z3"    =>                             25,
@@ -16,14 +16,13 @@ class TestAxlsx < Test::Unit::TestCase
       "BZU3"  => (2 * (26**2)) + (26 * 26) + 20
     }
   end
-  # rubocop:enable Layout/HashAlignment
 
   def test_cell_range_empty_if_no_cell
     assert_equal("", Axlsx.cell_range([]))
   end
 
   def test_do_not_trust_input_by_default
-    refute Axlsx.trust_input
+    assert_false Axlsx.trust_input
   end
 
   def test_trust_input_can_be_set_to_true
@@ -93,6 +92,31 @@ class TestAxlsx < Test::Unit::TestCase
   def test_cell_r
     assert_equal('A1', Axlsx.cell_r(0, 0))
     assert_equal('Z26', Axlsx.cell_r(25, 25))
+  end
+
+  def test_escape_xml
+    assert_equal('Sheet1', Axlsx.escape_xml('Sheet1'))
+    assert_equal('Q3 &amp; Q4 &lt;draft&gt;', Axlsx.escape_xml('Q3 & Q4 <draft>'))
+    assert_equal('Alice&apos;s &quot;sales&quot;', Axlsx.escape_xml(%(Alice's "sales")))
+    assert_equal('&amp;#39;', Axlsx.escape_xml('&#39;'))
+    assert_equal('', Axlsx.escape_xml(nil))
+  end
+
+  def test_escape_xml_converts_to_utf8
+    escaped = Axlsx.escape_xml('Café & co'.encode(Encoding::ISO_8859_1))
+
+    assert_equal('Café &amp; co', escaped)
+    assert_equal(Encoding::UTF_8, escaped.encoding)
+  end
+
+  def test_escape_xml_rejects_invalid_utf8
+    assert_raises(ArgumentError) { Axlsx.escape_xml((+"caf\xE9").force_encoding(Encoding::UTF_8)) }
+  end
+
+  def test_coder_is_deprecated
+    assert_output(nil, /\[DEPRECATION\] Axlsx\.coder/) do
+      assert_raises(LoadError) { Axlsx.coder }
+    end
   end
 
   def test_range_to_a
@@ -173,8 +197,24 @@ class TestAxlsx < Test::Unit::TestCase
 
     Axlsx.escape_formulas = false
 
-    refute Axlsx.escape_formulas
+    assert_false Axlsx.escape_formulas
   ensure
     Axlsx.instance_variable_set(:@escape_formulas, nil)
+  end
+
+  def test_validate_sheet_name_length
+    Axlsx.instance_variable_set(:@validate_sheet_name_length, nil)
+
+    assert Axlsx.validate_sheet_name_length
+
+    Axlsx.validate_sheet_name_length = true
+
+    assert Axlsx.validate_sheet_name_length
+
+    Axlsx.validate_sheet_name_length = false
+
+    assert_false Axlsx.validate_sheet_name_length
+  ensure
+    Axlsx.instance_variable_set(:@validate_sheet_name_length, nil)
   end
 end

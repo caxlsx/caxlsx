@@ -2,7 +2,7 @@
 
 module Axlsx
   # A cell in a worksheet.
-  # Cell stores inforamation requried to serialize a single worksheet cell to xml. You must provde the Row that the cell belongs to and the cells value. The data type will automatically be determed if you do not specify the :type option. The default style will be applied if you do not supply the :style option. Changing the cell's type will recast the value to the type specified. Altering the cell's value via the property accessor will also automatically cast the provided value to the cell's type.
+  # Cell stores information required to serialize a single worksheet cell to xml. You must provide the Row that the cell belongs to and the cells value. The data type will automatically be determed if you do not specify the :type option. The default style will be applied if you do not supply the :style option. Changing the cell's type will recast the value to the type specified. Altering the cell's value via the property accessor will also automatically cast the provided value to the cell's type.
   # @note The recommended way to generate cells is via Worksheet#add_row
   #
   # @see Worksheet#add_row
@@ -41,11 +41,13 @@ module Axlsx
       self.type = type unless type == :string
 
       val = options.delete(:style)
-      self.style = val unless val.nil? || val.zero?
+      self.style = val unless val.nil? || val == 0
       val = options.delete(:formula_value)
       self.formula_value = val unless val.nil?
       val = options.delete(:escape_formulas)
       self.escape_formulas = val unless val.nil?
+      val = options.delete(:secure_formulas)
+      self.secure_formulas = val unless val.nil?
 
       parse_options(options) unless options.empty?
 
@@ -57,11 +59,11 @@ module Axlsx
     # you need to set this.
     attr_accessor :formula_value
 
-    # An array of available inline styes.
+    # An array of available inline styles.
     # TODO change this to a hash where each key defines attr name and validator (and any info the validator requires)
-    # then move it out to a module so we can re-use in in other classes.
+    # then move it out to a module so we can reuse in in other classes.
     # needs to define bla=(v) and bla methods on the class that hook into a
-    # set_attr method that kicks the suplied validator and updates the instance_variable
+    # set_attr method that kicks the supplied validator and updates the instance_variable
     # for the key
     INLINE_STYLES = [:value, :type, :font_name, :charset,
                      :family, :b, :i, :strike, :outline,
@@ -82,9 +84,20 @@ module Axlsx
       defined?(@style) ? @style : 0
     end
 
+    # Returns the effective style index for serialization, accounting for quotePrefix
+    # when secure_formulas is enabled for cells with dangerous prefixes.
+    # @return [Integer]
+    def effective_style_index
+      if needs_quote_prefix?
+        styles.quote_prefix_style_for(style)
+      else
+        style
+      end
+    end
+
     # Internal
     def style_str
-      defined?(@style) ? @style.to_s : '0'
+      effective_style_index.to_s
     end
 
     attr_accessor :raw_style
@@ -154,6 +167,55 @@ module Axlsx
       @escape_formulas = value
     end
 
+    # Whether to apply quotePrefix protection to cells starting with dangerous formula prefixes.
+    # Falls back to the worksheet setting if not explicitly set on the cell.
+    # @return [Boolean]
+    def secure_formulas
+      defined?(@secure_formulas) ? @secure_formulas : row.worksheet.secure_formulas
+    end
+
+    # Sets whether to apply quotePrefix protection to dangerous formula prefixes.
+    # @param [Boolean] value The value to set.
+    def secure_formulas=(value)
+      Axlsx.validate_boolean(value)
+      @secure_formulas = value
+    end
+
+    # Whether this cell needs quotePrefix protection applied to its style.
+    # Returns true when secure_formulas is enabled and the cell value starts with
+    # a dangerous prefix (=, +, -, @) that Excel could re-evaluate as a formula.
+    # Also checks for leading whitespace before a dangerous prefix.
+    # Excludes bullet points ("- text") and plain negative numbers from protection.
+    # @return [Boolean]
+    def needs_quote_prefix?
+      return false unless secure_formulas
+      return false unless type == :string || type == :text
+      return false if @value.nil? || @value.empty?
+
+      stripped = @value.lstrip
+      return false if safe_negative?(stripped)
+
+      stripped.start_with?(FORMULA_PREFIX, *SECONDARY_FORMULA_PREFIXES)
+    end
+
+    private
+
+    # A string starting with "-" is safe if it's a bullet point ("- " prefix)
+    # or a plain negative number. Numeric values are already excluded by the
+    # type check above (axlsx casts them to :integer/:float), but string
+    # representations like "-1.5" entered as text are also safe.
+    def safe_negative?(string)
+      return false unless string.start_with?('-')
+
+      # Bullet point: "- " (dash followed by space)
+      return true if string.start_with?('- ')
+
+      # Plain negative number stored as string
+      Float(string, exception: false) != nil
+    end
+
+    public
+
     # The value of this cell.
     # @return [String, Integer, Float, Time, Boolean] casted value based on cell's type attribute.
     attr_reader :value
@@ -166,7 +228,7 @@ module Axlsx
 
     # Indicates that the cell has one or more of the custom cell styles applied.
     # @return [Boolean]
-    def is_text_run? # rubocop:disable Naming/PredicateName
+    def is_text_run? # rubocop:disable Naming/PredicatePrefix
       defined?(@is_text_run) && @is_text_run && !contains_rich_text?
     end
 
@@ -410,14 +472,14 @@ module Axlsx
       CellSerializer.to_xml_string r_index, c_index, self, str
     end
 
-    def is_formula? # rubocop:disable Naming/PredicateName
-      return false if escape_formulas
+    def is_formula? # rubocop:disable Naming/PredicatePrefix
+      return false if escape_formulas || secure_formulas
 
       type == :string && @value.to_s.start_with?(FORMULA_PREFIX)
     end
 
-    def is_array_formula? # rubocop:disable Naming/PredicateName
-      return false if escape_formulas
+    def is_array_formula? # rubocop:disable Naming/PredicatePrefix
+      return false if escape_formulas || secure_formulas
 
       type == :string &&
         @value.to_s.start_with?(ARRAY_FORMULA_PREFIX) &&
@@ -517,7 +579,7 @@ module Axlsx
     #   1. If the value is an instance of Date, the type is set to :date
     #   2. If the value is an instance of Time, the type is set to :time
     #   3. If the value is an instance of TrueClass or FalseClass, the type is set to :boolean
-    #   4. :float and :integer types are determined by regular expression matching.
+    #   4. Integer values use :integer; other numeric types use regular expression matching.
     #   5. Anything that does not meet either of the above is determined to be :string.
     # @return [Symbol] The determined type
     def cell_type_from_value(v)
@@ -527,15 +589,20 @@ module Axlsx
         :time
       elsif v.is_a?(TrueClass) || v.is_a?(FalseClass)
         :boolean
-      elsif v.respond_to?(:to_i) && Axlsx::NUMERIC_REGEX.match?(v.to_s)
-        :integer
-      elsif v.respond_to?(:to_f) && (Axlsx::SAFE_FLOAT_REGEX.match?(v.to_s) || ((matchdata = MAYBE_FLOAT_REGEX.match(v.to_s)) && matchdata[:exp].to_i.between?(Float::MIN_10_EXP, Float::MAX_10_EXP)))
-        :float
-      elsif Axlsx::ISO_8601_REGEX.match?(v.to_s)
-        :iso_8601
       elsif v.is_a? RichText
         :richtext
-      else
+      elsif v.is_a?(Integer)
+        :integer
+      elsif !(string = v.to_s).ascii_only?
+        # Matching the US-ASCII regexps below against non-ASCII text recompiles them for each change of encoding
+        :string
+      elsif v.respond_to?(:to_i) && Axlsx::NUMERIC_REGEX.match?(string)
+        :integer
+      elsif v.respond_to?(:to_f) && (Axlsx::SAFE_FLOAT_REGEX.match?(string) || ((matchdata = MAYBE_FLOAT_REGEX.match(string)) && matchdata[:exp].to_i.between?(Float::MIN_10_EXP, Float::MAX_10_EXP)))
+        :float
+      elsif Axlsx::ISO_8601_REGEX.match?(string)
+        :iso_8601
+      else # rubocop:disable Lint/DuplicateBranch
         :string
       end
     end
@@ -549,14 +616,14 @@ module Axlsx
 
       case type
       when :date
-        self.style = STYLE_DATE if style.zero?
+        self.style = STYLE_DATE if style == 0
         if !v.is_a?(Date) && v.respond_to?(:to_date)
           v.to_date
         else
           v
         end
       when :time
-        self.style = STYLE_DATE if style.zero?
+        self.style = STYLE_DATE if style == 0
         if !v.is_a?(Time) && v.respond_to?(:to_time)
           v.to_time
         else

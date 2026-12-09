@@ -2,7 +2,7 @@
 
 require 'tc_helper'
 
-class TestAxis < Test::Unit::TestCase
+class TestAxis < Minitest::Test
   def setup
     @axis = Axlsx::Axis.new gridlines: false, title: 'Foo'
   end
@@ -12,6 +12,8 @@ class TestAxis < Test::Unit::TestCase
     assert_equal(:nextTo, @axis.tick_lbl_pos, "tick label position default incorrect")
     assert_equal(:nextTo, @axis.tick_lbl_pos, "tick label position default incorrect")
     assert_equal(:autoZero, @axis.crosses, "tick label position default incorrect")
+    assert_equal(:cross, @axis.major_tick_mark, "major tick mark default incorrect")
+    assert_equal(:none, @axis.minor_tick_mark, "minor tick mark default incorrect")
     assert(@axis.scaling.is_a?(Axlsx::Scaling) && @axis.scaling.orientation == :minMax, "scaling default incorrect")
     assert_equal('Foo', @axis.title.text)
   end
@@ -42,26 +44,26 @@ class TestAxis < Test::Unit::TestCase
   end
 
   def test_axis_position
-    assert_raise(ArgumentError, "requires valid axis position") { @axis.ax_pos = :nowhere }
-    assert_nothing_raised("accepts valid axis position") { @axis.ax_pos = :r }
+    assert_raises(ArgumentError, "requires valid axis position") { @axis.ax_pos = :nowhere }
+    refute_raises { @axis.ax_pos = :r }
   end
 
   def test_label_rotation
-    assert_raise(ArgumentError, "requires valid angle") { @axis.label_rotation = :nowhere }
-    assert_raise(ArgumentError, "requires valid angle") { @axis.label_rotation = 91 }
-    assert_raise(ArgumentError, "requires valid angle") { @axis.label_rotation = -91 }
-    assert_nothing_raised("accepts valid angle") { @axis.label_rotation = 45 }
+    assert_raises(ArgumentError, "requires valid angle") { @axis.label_rotation = :nowhere }
+    assert_raises(ArgumentError, "requires valid angle") { @axis.label_rotation = 91 }
+    assert_raises(ArgumentError, "requires valid angle") { @axis.label_rotation = -91 }
+    refute_raises { @axis.label_rotation = 45 }
     assert_equal(45 * 60_000, @axis.label_rotation)
   end
 
   def test_tick_label_position
-    assert_raise(ArgumentError, "requires valid tick label position") { @axis.tick_lbl_pos = :nowhere }
-    assert_nothing_raised("accepts valid tick label position") { @axis.tick_lbl_pos = :high }
+    assert_raises(ArgumentError, "requires valid tick label position") { @axis.tick_lbl_pos = :nowhere }
+    refute_raises { @axis.tick_lbl_pos = :high }
   end
 
   def test_format_code
-    assert_raise(ArgumentError, "requires valid format code") { @axis.format_code = :high }
-    assert_nothing_raised("accepts valid format code") { @axis.format_code = "00.##" }
+    assert_raises(ArgumentError, "requires valid format code") { @axis.format_code = :high }
+    refute_raises { @axis.format_code = "00.##" }
   end
 
   def create_chart_with_formatting(format_string = nil)
@@ -91,14 +93,24 @@ class TestAxis < Test::Unit::TestCase
     end
   end
 
+  def test_major_tick_mark
+    assert_raises(ArgumentError, "requires valid major tick mark") { @axis.major_tick_mark = :nowhere }
+    refute_raises { @axis.major_tick_mark = :in }
+  end
+
+  def test_minor_tick_mark
+    assert_raises(ArgumentError, "requires valid minor tick mark") { @axis.minor_tick_mark = :nowhere }
+    refute_raises { @axis.minor_tick_mark = :out }
+  end
+
   def test_crosses
-    assert_raise(ArgumentError, "requires valid crosses") { @axis.crosses = 1 }
-    assert_nothing_raised("accepts valid crosses") { @axis.crosses = :min }
+    assert_raises(ArgumentError, "requires valid crosses") { @axis.crosses = 1 }
+    refute_raises { @axis.crosses = :min }
   end
 
   def test_gridlines
-    assert_raise(ArgumentError, "requires valid gridlines") { @axis.gridlines = 'alice' }
-    assert_nothing_raised("accepts valid crosses") { @axis.gridlines = false }
+    assert_raises(ArgumentError, "requires valid gridlines") { @axis.gridlines = 'alice' }
+    refute_raises { @axis.gridlines = false }
   end
 
   def test_to_xml_string
@@ -110,6 +122,8 @@ class TestAxis < Test::Unit::TestCase
     assert(doc.xpath('//a:noFill'))
     assert(doc.xpath("//c:crosses[@val='#{@axis.crosses}']"))
     assert(doc.xpath("//c:crossAx[@val='#{@axis.cross_axis}']"))
+    assert(doc.xpath("//c:majorTickMark[@val='#{@axis.major_tick_mark}']"))
+    assert(doc.xpath("//c:minorTickMark[@val='#{@axis.minor_tick_mark}']"))
     assert(doc.xpath("//a:bodyPr[@rot='#{@axis.label_rotation}']"))
     assert(doc.xpath("//a:t[text()='Foo']"))
   end

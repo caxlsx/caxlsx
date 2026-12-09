@@ -2,7 +2,7 @@
 
 require 'tc_helper'
 
-class TestTableStyleInfo < Test::Unit::TestCase
+class TestTableStyleInfo < Minitest::Test
   def setup
     p = Axlsx::Package.new
     @ws = p.workbook.add_worksheet
@@ -10,11 +10,11 @@ class TestTableStyleInfo < Test::Unit::TestCase
       @ws.add_row %w(aa bb cc dd ee ff gg hh ii jj kk)
     end
     @table = @ws.add_table(Axlsx.cell_range([@ws.rows.first.cells.first, @ws.rows.last.cells.last], false), name: 'foo')
-    @options =  { show_first_column: 1,
-                  show_last_column: 1,
-                  show_row_stripes: 1,
-                  show_column_stripes: 1,
-                  name: "TableStyleDark4" }
+    @options = { show_first_column: 1,
+                 show_last_column: 1,
+                 show_row_stripes: 1,
+                 show_column_stripes: 1,
+                 name: "TableStyleDark4" }
   end
 
   def test_initialize
@@ -28,7 +28,7 @@ class TestTableStyleInfo < Test::Unit::TestCase
   def test_boolean_properties
     table_style = Axlsx::TableStyleInfo.new
     @options.each_key do |key|
-      assert_nothing_raised { table_style.send(:"#{key.to_sym}=", true) }
+      refute_raises { table_style.send(:"#{key.to_sym}=", true) }
       assert_raises(ArgumentError) { table_style.send(key.to_sym, 'foo') }
     end
   end

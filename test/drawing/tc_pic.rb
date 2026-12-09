@@ -2,10 +2,13 @@
 
 require 'tc_helper'
 
-class TestPic < Test::Unit::TestCase
+class TestPic < Minitest::Test
   def setup
+    stub_request(:head, 'https://example.com/sample-image.png')
+      .to_return(status: 501)
+
     stub_request(:get, 'https://example.com/sample-image.png')
-      .to_return(body: File.new('examples/sample.png'), status: 200)
+      .to_return(body: File.new('examples/sample.png'), status: 200, headers: { 'Content-Type' => 'image/png' })
 
     @p = Axlsx::Package.new
     ws = @p.workbook.add_worksheet
@@ -34,11 +37,11 @@ class TestPic < Test::Unit::TestCase
 
   def test_anchor_swapping
     # swap from one cell to two cell when end_at is specified
-    assert(@image.anchor.is_a?(Axlsx::OneCellAnchor))
+    assert_kind_of(Axlsx::OneCellAnchor, @image.anchor)
     start_at = @image.anchor.from
     @image.end_at 10, 5
 
-    assert(@image.anchor.is_a?(Axlsx::TwoCellAnchor))
+    assert_kind_of(Axlsx::TwoCellAnchor, @image.anchor)
     assert_equal(start_at.col, @image.anchor.from.col)
     assert_equal(start_at.row, @image.anchor.from.row)
     assert_equal(10, @image.anchor.to.col)
@@ -47,7 +50,7 @@ class TestPic < Test::Unit::TestCase
     # swap from two cell to one cell when width or height are specified
     @image.width = 200
 
-    assert(@image.anchor.is_a?(Axlsx::OneCellAnchor))
+    assert_kind_of(Axlsx::OneCellAnchor, @image.anchor)
     assert_equal(start_at.col, @image.anchor.from.col)
     assert_equal(start_at.row, @image.anchor.from.row)
     assert_equal(200, @image.width)
@@ -61,49 +64,49 @@ class TestPic < Test::Unit::TestCase
   end
 
   def test_name
-    assert_raise(ArgumentError) { @image.name = 49 }
-    assert_nothing_raised { @image.name = "unknown" }
+    assert_raises(ArgumentError) { @image.name = 49 }
+    refute_raises { @image.name = "unknown" }
     assert_equal("unknown", @image.name)
   end
 
   def test_start_at
-    assert_raise(ArgumentError) { @image.start_at "a", 1 }
-    assert_nothing_raised { @image.start_at 6, 7 }
+    assert_raises(ArgumentError) { @image.start_at "a", 1 }
+    refute_raises { @image.start_at 6, 7 }
     assert_equal(6, @image.anchor.from.col)
     assert_equal(7, @image.anchor.from.row)
   end
 
   def test_width
-    assert_raise(ArgumentError) { @image.width = "a" }
-    assert_nothing_raised { @image.width = 600 }
+    assert_raises(ArgumentError) { @image.width = "a" }
+    refute_raises { @image.width = 600 }
     assert_equal(600, @image.width)
   end
 
   def test_height
-    assert_raise(ArgumentError) { @image.height = "a" }
-    assert_nothing_raised { @image.height = 600 }
+    assert_raises(ArgumentError) { @image.height = "a" }
+    refute_raises { @image.height = 600 }
     assert_equal(600, @image.height)
   end
 
   def test_image_src
-    assert_raise(ArgumentError) { @image.image_src = __FILE__ }
-    assert_raise(ArgumentError) { @image.image_src = @test_img_fake }
-    assert_nothing_raised { @image.image_src = @test_img_gif }
-    assert_nothing_raised { @image.image_src = @test_img_png }
-    assert_nothing_raised { @image.image_src = @test_img_jpg }
+    assert_raises(ArgumentError) { @image.image_src = __FILE__ }
+    assert_raises(ArgumentError) { @image.image_src = @test_img_fake }
+    refute_raises { @image.image_src = @test_img_gif }
+    refute_raises { @image.image_src = @test_img_png }
+    refute_raises { @image.image_src = @test_img_jpg }
     assert_equal(@image.image_src, @test_img_jpg)
   end
 
   def test_remote_image_src
-    assert_raise(ArgumentError) { @image_remote.image_src = @test_img_fake }
-    assert_raise(ArgumentError) { @image_remote.image_src = @test_img_remote_fake }
-    assert_nothing_raised { @image_remote.image_src = @test_img_remote_png }
+    assert_raises(windows? ? URI::InvalidURIError : ArgumentError) { @image_remote.image_src = @test_img_fake }
+    assert_raises(ArgumentError) { @image_remote.image_src = @test_img_remote_fake }
+    refute_raises { @image_remote.image_src = @test_img_remote_png }
     assert_equal(@image_remote.image_src, @test_img_remote_png)
   end
 
   def test_descr
-    assert_raise(ArgumentError) { @image.descr = 49 }
-    assert_nothing_raised { @image.descr = "test" }
+    assert_raises(ArgumentError) { @image.descr = 49 }
+    refute_raises { @image.descr = "test" }
     assert_equal("test", @image.descr)
   end
 

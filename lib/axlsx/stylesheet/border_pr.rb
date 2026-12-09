@@ -4,10 +4,11 @@ module Axlsx
   # A border part.
   class BorderPr
     include Axlsx::OptionsParser
+
     # @return [Color] The color of this border part.
     attr_reader :color
 
-    # @return [Symbol] The syle of this border part.
+    # @return [Symbol] The style of this border part.
     # @note
     #  The following are allowed
     #   :none

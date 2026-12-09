@@ -2,15 +2,16 @@
 
 require 'tc_helper'
 
-class Funk
-  include Axlsx::Accessors
-  include Axlsx::SerializedAttributes
-  serializable_attributes :camel_symbol, :boolean, :integer
+class TestSeralizedAttributes < Minitest::Test
+  class Funk
+    include Axlsx::Accessors
+    include Axlsx::SerializedAttributes
 
-  attr_accessor :camel_symbol, :boolean, :integer
-end
+    serializable_attributes :camel_symbol, :boolean, :integer
 
-class TestSeralizedAttributes < Test::Unit::TestCase
+    attr_accessor :camel_symbol, :boolean, :integer
+  end
+
   def setup
     @object = Funk.new
   end

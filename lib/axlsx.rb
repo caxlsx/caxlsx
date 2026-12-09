@@ -1,38 +1,40 @@
 # frozen_string_literal: true
 
-require 'htmlentities'
-require 'axlsx/version'
+require_relative 'axlsx/version'
+
+# gemspec dependencies
 require 'marcel'
-
-require 'axlsx/util/simple_typed_list'
-require 'axlsx/util/constants'
-require 'axlsx/util/validators'
-require 'axlsx/util/accessors'
-require 'axlsx/util/serialized_attributes'
-require 'axlsx/util/options_parser'
-require 'axlsx/util/mime_type_utils'
-require 'axlsx/util/buffered_zip_output_stream'
-require 'axlsx/util/zip_command'
-
-require 'axlsx/stylesheet/styles'
-
-require 'axlsx/doc_props/app'
-require 'axlsx/doc_props/core'
-require 'axlsx/content_type/content_type'
-require 'axlsx/rels/relationships'
-
-require 'axlsx/drawing/drawing'
-require 'axlsx/workbook/workbook'
-require 'axlsx/package'
-# required gems
 require 'nokogiri'
 require 'zip'
 
-# core dependencies
-require 'bigdecimal'
-require 'cgi'
+# Ruby core dependencies
+require 'cgi/escape'
 require 'set'
 require 'time'
+require 'uri'
+require 'net/http'
+
+require_relative 'axlsx/util/simple_typed_list'
+require_relative 'axlsx/util/constants'
+require_relative 'axlsx/util/validators'
+require_relative 'axlsx/util/accessors'
+require_relative 'axlsx/util/serialized_attributes'
+require_relative 'axlsx/util/options_parser'
+require_relative 'axlsx/util/uri_utils'
+require_relative 'axlsx/util/mime_type_utils'
+require_relative 'axlsx/util/buffered_zip_output_stream'
+require_relative 'axlsx/util/zip_command'
+
+require_relative 'axlsx/stylesheet/styles'
+
+require_relative 'axlsx/doc_props/app'
+require_relative 'axlsx/doc_props/core'
+require_relative 'axlsx/content_type/content_type'
+require_relative 'axlsx/rels/relationships'
+
+require_relative 'axlsx/drawing/drawing'
+require_relative 'axlsx/workbook/workbook'
+require_relative 'axlsx/package'
 
 if Gem.loaded_specs.key?("axlsx_styler")
   raise StandardError, "Please remove `axlsx_styler` from your Gemfile, the associated functionality is now built-in to `caxlsx` directly."
@@ -75,9 +77,22 @@ module Axlsx
     cells.sort_by(&:pos)
   end
 
-  # global reference html entity encoding
-  # @return [HtmlEntities]
+  XML_ESCAPES = { '<' => '&lt;', '>' => '&gt;', "'" => '&apos;', '"' => '&quot;', '&' => '&amp;' }.freeze
+
+  # XML-escapes the provided string after converting it to UTF-8, as HTMLEntities#encode did.
+  # Single quotes become &apos;, which cell_range relies on to quote sheet names.
+  # @param [String] value The string to escape
+  # @return [String]
+  def self.escape_xml(value)
+    value.to_s.encode(Encoding::UTF_8).gsub(/[<>'"&]/, XML_ESCAPES)
+  end
+
+  # @deprecated Use {Axlsx.escape_xml}. Requires adding the htmlentities gem, which caxlsx no longer depends on.
+  # @return [HTMLEntities]
   def self.coder
+    warn "[DEPRECATION] Axlsx.coder is deprecated and requires adding the htmlentities gem to your Gemfile. " \
+         "Use Axlsx.escape_xml instead e.g., Axlsx.escape_xml(name)"
+    require 'htmlentities'
     @@coder ||= ::HTMLEntities.new
   end
 
@@ -88,12 +103,10 @@ module Axlsx
     letters_str = name[/[A-Z]+/]
 
     # capitalization?!?
-    v = letters_str.reverse.chars.reduce({ base: 1, i: 0 }) do |val, c|
+    v = letters_str.reverse.chars.each_with_object({ base: 1, i: 0 }) do |c, val|
       val[:i] += ((c.bytes.first - 64) * val[:base])
 
       val[:base] *= 26
-
-      next val
     end
 
     col_index = (v[:i] - 1)
@@ -154,7 +167,7 @@ module Axlsx
     end
   end
 
-  # performs the increadible feat of changing snake_case to CamelCase
+  # performs the incredible feat of changing snake_case to CamelCase
   # @param [String] s The snake case string to camelize
   # @return [String]
   def self.camel(s = "", all_caps = true)
@@ -163,7 +176,7 @@ module Axlsx
     s.gsub(/_(.)/) { ::Regexp.last_match(1).upcase }
   end
 
-  # returns the provided string with all invalid control charaters
+  # returns the provided string with all invalid control characters
   # removed.
   # @param [String] str The string to process
   # @return [String]
@@ -228,5 +241,54 @@ module Axlsx
   def self.escape_formulas=(value)
     Axlsx.validate_boolean(value)
     @escape_formulas = value
+  end
+
+  # Whether to apply maximum formula injection protection. When true, this is a superset of
+  # escape_formulas — it prevents =‑prefixed values from being serialized as formula elements
+  # AND applies quotePrefix to all cells starting with dangerous prefixes (=, +, -, @).
+  # quotePrefix tells Excel to never re-evaluate the cell content as a formula, even on
+  # user interaction (click-in and press Enter).
+  # See https://owasp.org/www-community/attacks/CSV_Injection for details.
+  # @return [Boolean]
+  def self.secure_formulas
+    !defined?(@secure_formulas) || @secure_formulas.nil? ? false : @secure_formulas
+  end
+
+  # Sets whether to apply quotePrefix protection to dangerous formula prefixes.
+  # @param [Boolean] value The value to set.
+  def self.secure_formulas=(value)
+    Axlsx.validate_boolean(value)
+    @secure_formulas = value
+  end
+
+  # Whether to validate the sheet name length.
+  # @return [Boolean]
+  def self.validate_sheet_name_length
+    !defined?(@validate_sheet_name_length) || @validate_sheet_name_length.then { |v| v.nil? || v }
+  end
+
+  # Sets whether to validate sheet name length.
+  # By default it validates the max length for sheet names to make it compatible with Microsoft Excel
+  # On paper, and by real world examples this is still a valid limitation, but some implementations (e.g. Libre Office) might not break on longer names.
+  # Use it if you are sure that the end users could still open the files.
+  # @param [Boolean] value The value to set.
+  def self.validate_sheet_name_length=(value)
+    Axlsx.validate_boolean(value)
+    @validate_sheet_name_length = value
+  end
+
+  # Returns a URI parser instance, preferring RFC2396_PARSER if available,
+  # otherwise falling back to DEFAULT_PARSER. This method ensures consistent
+  # URI parsing across different Ruby versions.
+  # This method can be removed when dropping compatibility for Ruby < 3.4
+  # See https://github.com/ruby/uri/pull/114 for details.
+  # @return [Object]
+  def self.uri_parser
+    @uri_parser ||=
+      if defined?(URI::RFC2396_PARSER)
+        URI::RFC2396_PARSER
+      else
+        URI::DEFAULT_PARSER
+      end
   end
 end

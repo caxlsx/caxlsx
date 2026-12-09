@@ -2,7 +2,7 @@
 
 require 'tc_helper'
 
-class TestWorksheet < Test::Unit::TestCase
+class TestWorksheet < Minitest::Test
   def setup
     @p = Axlsx::Package.new
     @wb = @p.workbook
@@ -33,20 +33,25 @@ class TestWorksheet < Test::Unit::TestCase
   end
 
   def test_name_unique
-    assert_raise(ArgumentError, "worksheet name must be unique") do
-      n = @ws.name
+    n = @ws.name
+    assert_raises(ArgumentError, "worksheet name must be unique") do
       @ws.workbook.add_worksheet(name: n)
     end
   end
 
   def test_name_unique_only_checks_other_worksheet_names
-    assert_nothing_raised { @ws.name = @ws.name } # rubocop:disable Lint/SelfAssignment
-    assert_nothing_raised { Axlsx::Package.new.workbook.add_worksheet name: 'Sheet1' }
+    refute_raises { @ws.name = @ws.name } # rubocop:disable Lint/SelfAssignment
+    refute_raises { Axlsx::Package.new.workbook.add_worksheet name: 'Sheet1' }
   end
 
   def test_exception_if_name_too_long
-    assert_nothing_raised { @ws.name = 'x' * 31 }
+    refute_raises { @ws.name = 'x' * 31 }
     assert_raises(ArgumentError) { @ws.name = 'x' * 32 }
+
+    Axlsx.validate_sheet_name_length = false
+    refute_raises { @ws.name = 'x' * 32 }
+  ensure
+    Axlsx.instance_variable_set(:@validate_sheet_name_length, nil)
   end
 
   def test_exception_if_name_too_long_because_of_multibyte_characters
@@ -54,51 +59,56 @@ class TestWorksheet < Test::Unit::TestCase
     assert_raises(ArgumentError, "name too long!") do
       @ws.name = four_characters_for_excel + ("x" * 28)
     end
-    assert_nothing_raised { @ws.name = "#{four_characters_for_excel}123456789012345678901234567" }
-    assert_nothing_raised { @ws.name = "123456789012345678901234567890…" }
-    assert_nothing_raised { @ws.name = "123456789012345678901234567890✔" }
+    refute_raises { @ws.name = "#{four_characters_for_excel}123456789012345678901234567" }
+    refute_raises { @ws.name = "123456789012345678901234567890…" }
+    refute_raises { @ws.name = "123456789012345678901234567890✔" }
+
+    Axlsx.validate_sheet_name_length = false
+    refute_raises { @ws.name = four_characters_for_excel + ("x" * 28) }
+  ensure
+    Axlsx.instance_variable_set(:@validate_sheet_name_length, nil)
   end
 
   def test_page_margins
-    assert(@ws.page_margins.is_a?(Axlsx::PageMargins))
+    assert_kind_of(Axlsx::PageMargins, @ws.page_margins)
   end
 
   def test_page_margins_yeild
     @ws.page_margins do |pm|
-      assert(pm.is_a?(Axlsx::PageMargins))
+      assert_kind_of(Axlsx::PageMargins, pm)
       assert_equal(@ws.page_margins, pm)
     end
   end
 
   def test_page_setup
-    assert(@ws.page_setup.is_a?(Axlsx::PageSetup))
+    assert_kind_of(Axlsx::PageSetup, @ws.page_setup)
   end
 
   def test_page_setup_yield
     @ws.page_setup do |ps|
-      assert(ps.is_a?(Axlsx::PageSetup))
+      assert_kind_of(Axlsx::PageSetup, ps)
       assert_equal(@ws.page_setup, ps)
     end
   end
 
   def test_print_options
-    assert(@ws.print_options.is_a?(Axlsx::PrintOptions))
+    assert_kind_of(Axlsx::PrintOptions, @ws.print_options)
   end
 
   def test_print_options_yield
     @ws.print_options do |po|
-      assert(po.is_a?(Axlsx::PrintOptions))
+      assert_kind_of(Axlsx::PrintOptions, po)
       assert_equal(@ws.print_options, po)
     end
   end
 
   def test_header_footer
-    assert(@ws.header_footer.is_a?(Axlsx::HeaderFooter))
+    assert_kind_of(Axlsx::HeaderFooter, @ws.header_footer)
   end
 
   def test_header_footer_yield
     @ws.header_footer do |hf|
-      assert(hf.is_a?(Axlsx::HeaderFooter))
+      assert_kind_of(Axlsx::HeaderFooter, hf)
       assert_equal(@ws.header_footer, hf)
     end
   end
@@ -108,8 +118,8 @@ class TestWorksheet < Test::Unit::TestCase
   end
 
   def test_state_validation
-    assert_raise(ArgumentError) { @ws.state = :dead }
-    assert_nothing_raised { @ws.state = :very_hidden }
+    assert_raises(ArgumentError) { @ws.state = :dead }
+    refute_raises { @ws.state = :very_hidden }
   end
 
   def test_no_autowidth
@@ -142,14 +152,14 @@ class TestWorksheet < Test::Unit::TestCase
   end
 
   # def test_use_gridlines
-  #  assert_raise(ArgumentError) { @ws.show_gridlines = -1.1 }
-  #  assert_nothing_raised { @ws.show_gridlines = false }
+  #  assert_raises(ArgumentError) { @ws.show_gridlines = -1.1 }
+  #  refute_raises { @ws.show_gridlines = false }
   #  assert_equal(@ws.show_gridlines, false)
   # end
 
   # def test_selected
-  #  assert_raise(ArgumentError) { @ws.selected = -1.1 }
-  #  assert_nothing_raised { @ws.selected = true }
+  #  assert_raises(ArgumentError) { @ws.selected = -1.1 }
+  #  refute_raises { @ws.selected = true }
   #  assert_equal(@ws.selected, true)
   # end
 
@@ -235,7 +245,7 @@ class TestWorksheet < Test::Unit::TestCase
     assert_nil @ws.drawing
     @ws.add_chart(Axlsx::Pie3DChart)
 
-    assert @ws.drawing.is_a?(Axlsx::Drawing)
+    assert_kind_of Axlsx::Drawing, @ws.drawing
   end
 
   def test_add_pivot_table
@@ -250,7 +260,7 @@ class TestWorksheet < Test::Unit::TestCase
     @ws.add_row [1, 2, 3, 4]
     @ws.add_row [1, 2, 3, 4]
     @ws.add_row [1, 2, 3, 4]
-    @ws.col_style((1..2), 1, row_offset: 1)
+    @ws.col_style(1..2, 1, row_offset: 1)
     @ws.rows[(1..-1)].each do |r|
       assert_equal(1, r.cells[1].style)
       assert_equal(1, r.cells[2].style)
@@ -263,7 +273,7 @@ class TestWorksheet < Test::Unit::TestCase
     @ws.add_row [1, 2, 3, 4]
     @ws.add_row [1]
     @ws.add_row [1, 2, 3, 4]
-    assert_nothing_raised { @ws.col_style(1, 1) }
+    refute_raises { @ws.col_style(1, 1) }
   end
 
   def test_cols
@@ -456,7 +466,7 @@ class TestWorksheet < Test::Unit::TestCase
   end
 
   def test_styles
-    assert(@ws.styles.is_a?(Axlsx::Styles), 'worksheet provides access to styles')
+    assert_kind_of(Axlsx::Styles, @ws.styles, 'worksheet provides access to styles')
   end
 
   def test_column_styles
@@ -488,7 +498,7 @@ class TestWorksheet < Test::Unit::TestCase
     @ws.add_row [cell_with_newline]
 
     assert_equal("foo\n\r\nbar", @ws.rows.last.cells.last.value)
-    assert_not_nil(@ws.to_xml_string.index("foo\n\r\nbar"))
+    refute_nil(@ws.to_xml_string.index("foo\n\r\nbar"))
   end
 
   # Make sure the XML for all optional elements (like pageMargins, autoFilter, ...)
@@ -530,12 +540,34 @@ class TestWorksheet < Test::Unit::TestCase
     assert_equal(4, @ws.relationships.size, "adding a pivot table adds 1 relationship")
   end
 
-  def test_set_fixed_width_column
+  def test_set_fixed_width_column_ignore
     @ws.add_row ["mule", "donkey", "horse"], widths: [20, :ignore, nil]
 
     assert_equal(3, @ws.column_info.size, "a data item for each column")
     assert_equal(20, @ws.column_info[0].width, "adding a row with fixed width updates :fixed attribute")
     assert_nil(@ws.column_info[1].width, ":ignore does not set any data")
+  end
+
+  def test_set_fixed_width_column_auto
+    @ws.add_row ["mule", "donkey", "horse"], widths: [20, :auto]
+
+    assert_equal(3, @ws.column_info.size, "a data item for each column")
+    assert_equal(20, @ws.column_info[0].width, "adding a row with fixed width updates :fixed attribute")
+    assert_in_delta(9.9, @ws.column_info[1].width, 0.001, ":auto sets column width")
+  end
+
+  def test_set_fixed_width_column_invalid_value
+    assert_raises(ArgumentError, 'fails on invalid width') do
+      @ws.add_row ["mule", "donkey", "horse"], widths: [20, :unknown, nil]
+    end
+  end
+
+  def test_set_fixed_width_uses_widest_one
+    @ws.add_row ["mule", "donkey", "horse"], widths: [200]
+    @ws.add_row ["mule", "donkey", "horse"], widths: [:auto]
+    @ws.add_row ["mule", "donkey", "horse"], widths: [1]
+
+    assert_equal(200, @ws.column_info[0].width, "adding multiple rows with fixed width sets width to widest one")
   end
 
   def test_fixed_height
@@ -549,8 +581,8 @@ class TestWorksheet < Test::Unit::TestCase
     @ws.column_widths nil, 0.5
 
     assert_in_delta(@ws.column_info[1].width, 0.5, 0.001, 'eat my width')
-    assert_raise(ArgumentError, 'only accept unsigned ints') { @ws.column_widths 2, 7, -1 }
-    assert_raise(ArgumentError, 'only accept Integer or Float') { @ws.column_widths 2, 7, "-1" }
+    assert_raises(ArgumentError, 'only accept unsigned ints') { @ws.column_widths 2, 7, -1 }
+    assert_raises(ArgumentError, 'only accept Integer or Float') { @ws.column_widths 2, 7, "-1" }
   end
 
   def test_ranges
@@ -560,32 +592,32 @@ class TestWorksheet < Test::Unit::TestCase
     valid_range = "A1:B2"
     @ws[valid_range]
 
-    valid_range = "A1:E2" ### Missing middle cells (C1 - E1), still allowed
+    valid_range = "A1:E2" # Missing middle cells (C1 - E1), still allowed
     @ws[valid_range]
 
-    assert_raise ArgumentError, "Invalid cell definition" do
-      invalid_range_format = "A1:B2:C3"
+    invalid_range_format = "A1:B2:C3"
+    assert_raises ArgumentError, "Invalid cell definition" do
       @ws[invalid_range_format]
     end
 
-    assert_raise ArgumentError, "Missing cell `Z1` for the specified range." do
-      invalid_row_range = "A1:Z1"
+    invalid_row_range = "A1:Z1"
+    assert_raises ArgumentError, "Missing cell `Z1` for the specified range." do
       @ws[invalid_row_range]
     end
 
-    assert_raise ArgumentError, "Missing cell `D1` for the specified range." do
-      invalid_cell_range = "D1:E2" ### Missing start cell, not allowed
+    invalid_cell_range = "D1:E2" # Missing start cell, not allowed
+    assert_raises ArgumentError, "Missing cell `D1` for the specified range." do
       @ws[invalid_cell_range]
     end
 
-    assert_raise ArgumentError, "Missing cell `A99` for the specified range." do
-      invalid_cell_range = "A1:A99" ### Missing end cell, not allowed
+    invalid_cell_range = "A1:A99" # Missing end cell, not allowed
+    assert_raises ArgumentError, "Missing cell `A99` for the specified range." do
       @ws[invalid_cell_range]
     end
   end
 
   def test_protect_range
-    assert(@ws.send(:protected_ranges).is_a?(Axlsx::SimpleTypedList))
+    assert_kind_of(Axlsx::SimpleTypedList, @ws.send(:protected_ranges))
     assert_equal(0, @ws.send(:protected_ranges).size)
     @ws.protect_range('A1:A3')
 
@@ -594,7 +626,7 @@ class TestWorksheet < Test::Unit::TestCase
 
   def test_protect_range_with_cells
     @ws.add_row [1, 2, 3]
-    assert_nothing_raised { @ws.protect_range(@ws.rows.first.cells) }
+    refute_raises { @ws.protect_range(@ws.rows.first.cells) }
     assert_equal('A1:C1', @ws.send(:protected_ranges).last.sqref)
   end
 
@@ -622,7 +654,7 @@ class TestWorksheet < Test::Unit::TestCase
   def test_auto_filter
     assert_nil(@ws.auto_filter.range)
     assert(@wb.defined_names.none? { |defined_name| defined_name.name == '_xlnm._FilterDatabase' })
-    assert_raise(ArgumentError) { @ws.auto_filter = 123 }
+    assert_raises(ArgumentError) { @ws.auto_filter = 123 }
     @ws.auto_filter.range = "A1:D9"
 
     assert_equal("A1:D9", @ws.auto_filter.range)
@@ -637,7 +669,7 @@ class TestWorksheet < Test::Unit::TestCase
     assert_nil(@ws.auto_filter.range)
     assert_nil(other_ws.auto_filter.range)
     assert(@wb.defined_names.none? { |defined_name| defined_name.name == '_xlnm._FilterDatabase' })
-    assert_raise(ArgumentError) { @ws.auto_filter = 123 }
+    assert_raises(ArgumentError) { @ws.auto_filter = 123 }
 
     @ws.auto_filter = "A1:D9"
 
@@ -685,7 +717,7 @@ class TestWorksheet < Test::Unit::TestCase
 
   def test_worksheet_does_not_get_added_to_workbook_on_initialize_failure
     assert_equal(1, @wb.worksheets.size)
-    assert_raise(ArgumentError) { @wb.add_worksheet(name: 'Sheet1') }
+    assert_raises(ArgumentError) { @wb.add_worksheet(name: 'Sheet1') }
     assert_equal(1, @wb.worksheets.size)
   end
 
@@ -864,7 +896,7 @@ class TestWorksheet < Test::Unit::TestCase
       family: 1
     }
 
-    assert_equal b2_cell_style, (wb.styles.style_index.values.find { |x| x == b2_cell_style })
+    assert_equal(b2_cell_style, wb.styles.style_index.values.find { |x| x == b2_cell_style })
 
     d3_cell_style = {
       border: {
@@ -878,7 +910,7 @@ class TestWorksheet < Test::Unit::TestCase
       family: 1
     }
 
-    assert_equal d3_cell_style, (wb.styles.style_index.values.find { |x| x == d3_cell_style })
+    assert_equal(d3_cell_style, wb.styles.style_index.values.find { |x| x == d3_cell_style })
   end
 
   def test_mixed_borders_1

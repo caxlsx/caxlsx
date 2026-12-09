@@ -51,20 +51,21 @@ cell level input data validation.
 
 15. Support for page margins and print options
 
-16. Support for password and non password based sheet protection.
+16. Support for workbook-level encryption and password protection (requires [ooxml_crypt](https://github.com/teamsimplepay/ooxml_crypt) gem which only supports MRI Ruby.)
 
-17. First stage interoperability support for GoogleDocs, LibreOffice,
-and Numbers
+17. Support for sheet-level password and non-password protection.
 
-18. Support for defined names, which gives you repeated header rows for printing.
+18. First stage interoperability support for GoogleDocs, LibreOffice, and Numbers.
 
-19. Data labels for charts as well as series color customization.
+19. Support for defined names, which gives you repeated header rows for printing.
 
-20. Support for sheet headers and footers
+20. Data labels for charts as well as series color customization.
 
-21. Pivot Tables
+21. Support for sheet headers and footers
 
-22. Page Breaks
+22. Pivot Tables
+
+23. Page Breaks
 
 
 ## Install
@@ -107,7 +108,13 @@ Additional documentation is listed below:
 - [Style Reference](https://github.com/caxlsx/caxlsx/blob/master/docs/style_reference.md)
 - [Header and Footer Codes](https://github.com/caxlsx/caxlsx/blob/master/docs/header_and_footer_codes.md)
 
-⚠ Please __do not create issues__ for questions regarding the usage of axlsx / caxlsx. Look through this README, the [examples](https://github.com/caxlsx/caxlsx/tree/master/examples/example.rb), and the [FAQ](https://github.com/caxlsx/caxlsx/wiki/FAQ), and also check [questions tagged `axlsx` on Stack Overflow](https://stackoverflow.com/questions/tagged/axlsx).
+You can run the documentation on your local by running the following:
+```sh
+gem install webrick
+yard server
+```
+
+⚠ Please __do not create issues__ for questions regarding the usage of axlsx / caxlsx. Look through this README, the [examples folder](https://github.com/caxlsx/caxlsx/tree/master/examples), and the [FAQ](https://github.com/caxlsx/caxlsx/wiki/FAQ), and also check [questions tagged `axlsx` on Stack Overflow](https://stackoverflow.com/questions/tagged/axlsx).
 
 Feel free to add your question (including an answer!) to the FAQ if you think it is of general interest.
 
@@ -121,6 +128,8 @@ Currently the following additional gems are available:
   * Provides a `.axlsx` renderer to Rails so you can move all your spreadsheet code from your controller into view files.
 - [activeadmin-caxlsx](https://github.com/caxlsx/activeadmin-caxlsx)
   * An Active Admin plugin that includes DSL to create downloadable reports.
+- [ooxml_crypt](https://github.com/teamsimplepay/ooxml_crypt)
+  * Required to enable workbook encryption and password protection.
 
 ## Security
 
@@ -137,6 +146,19 @@ To allow formulas globally by default (which was the behavior in axlsx 3.x and p
 ```ruby
 Axlsx.escape_formulas = false
 ```
+
+### quotePrefix protection
+
+Excel can also re-evaluate string cells as formulas when a user double-clicks to edit them, if the value starts with `+`, `-`, or `@`. The `secure_formulas` option applies Excel's `quotePrefix` style attribute to these cells, which prevents re-evaluation without altering the displayed value:
+
+```ruby
+p = Axlsx::Package.new
+p.workbook.add_worksheet(secure_formulas: true) do |sheet|
+  sheet.add_row ["+cmd|'/C calc'!A0", "-SUM(A1)", "@SUM(A1)"]
+end
+```
+
+Bullet points (`"- text"`), negative numbers (`"-1.5"`), and non-string types are automatically excluded. You may set `secure_formulas` at the worksheet, row, or cell level.
 
 ## Known Software Interoperability Issues
 

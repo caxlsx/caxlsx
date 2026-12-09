@@ -1,27 +1,28 @@
 # frozen_string_literal: true
 
 module Axlsx
-  require 'axlsx/stylesheet/border'
-  require 'axlsx/stylesheet/border_pr'
-  require 'axlsx/stylesheet/cell_alignment'
-  require 'axlsx/stylesheet/cell_style'
-  require 'axlsx/stylesheet/color'
-  require 'axlsx/stylesheet/fill'
-  require 'axlsx/stylesheet/font'
-  require 'axlsx/stylesheet/gradient_fill'
-  require 'axlsx/stylesheet/gradient_stop'
-  require 'axlsx/stylesheet/num_fmt'
-  require 'axlsx/stylesheet/pattern_fill'
-  require 'axlsx/stylesheet/table_style'
-  require 'axlsx/stylesheet/table_styles'
-  require 'axlsx/stylesheet/table_style_element'
-  require 'axlsx/stylesheet/dxf'
-  require 'axlsx/stylesheet/xf'
-  require 'axlsx/stylesheet/cell_protection'
+  autoload :Border,           'axlsx/stylesheet/border'
+  autoload :BorderPr,         'axlsx/stylesheet/border_pr'
+  autoload :CellAlignment,    'axlsx/stylesheet/cell_alignment'
+  autoload :CellStyle,        'axlsx/stylesheet/cell_style'
+  autoload :Color,            'axlsx/stylesheet/color'
+  autoload :Fill,             'axlsx/stylesheet/fill'
+  autoload :Font,             'axlsx/stylesheet/font'
+  autoload :GradientFill,     'axlsx/stylesheet/gradient_fill'
+  autoload :GradientStop,     'axlsx/stylesheet/gradient_stop'
+  autoload :NumFmt,           'axlsx/stylesheet/num_fmt'
+  autoload :PatternFill,      'axlsx/stylesheet/pattern_fill'
+  autoload :TableStyle,       'axlsx/stylesheet/table_style'
+  autoload :TableStyles,      'axlsx/stylesheet/table_styles'
+  autoload :TableStyleElement, 'axlsx/stylesheet/table_style_element'
+  autoload :Theme,            'axlsx/stylesheet/theme'
+  autoload :Dxf,              'axlsx/stylesheet/dxf'
+  autoload :Xf,               'axlsx/stylesheet/xf'
+  autoload :CellProtection,   'axlsx/stylesheet/cell_protection'
 
   # The Styles class manages worksheet styles
   # In addition to creating the require style objects for a valid xlsx package, this class provides the key mechanism for adding styles to your workbook, and safely applying them to the cells of your worksheet.
-  # All portions of the stylesheet are implemented here exception colors, which specify legacy and modified pallete colors, and exLst, whic is used as a future feature data storage area.
+  # All portions of the stylesheet are implemented here exception colors, which specify legacy and modified palette colors, and exLst, which is used as a future feature data storage area.
   # @see  Office Open XML Part 1 18.8.11 for gory details on how this stuff gets put together
   # @see  Styles#add_style
   # @note The recommended way to manage styles is with add_style
@@ -156,7 +157,7 @@ module Axlsx
     #   ws = p.workbook.add_worksheet
     #
     #   # black text on a white background at 14pt with thin borders!
-    #   title = ws.styles.add_style(:bg_color => "FFFF0000", :fg_color=>"#FF000000", :sz=>14,  :border=> {:style => :thin, :color => "FFFF0000"}
+    #   title = ws.styles.add_style(:bg_color => "FFFF0000", :fg_color=>"FF000000", :sz=>14,  :border=> {:style => :thin, :color => "FFFF0000"}
     #
     #   ws.add_row ["Least Popular Pets"]
     #   ws.add_row ["", "Dry Skinned Reptiles", "Bald Cats", "Violent Parrots"], :style=>title
@@ -174,7 +175,7 @@ module Axlsx
     #
     #   # define your styles
     #   title = ws.styles.add_style(:bg_color => "FFFF0000",
-    #                              :fg_color=>"#FF000000",
+    #                              :fg_color=>"FF000000",
     #                              :border=>Axlsx::STYLE_THIN_BORDER,
     #                              :alignment=>{:horizontal => :center})
     #
@@ -209,10 +210,10 @@ module Axlsx
     #
     #   # define your styles
     #   profitable = wb.styles.add_style(:bg_color => "FFFF0000",
-    #                              :fg_color=>"#FF000000",
+    #                              :fg_color=>"FF000000",
     #                              :type => :dxf)
     #
-    #   ws.add_row ["Genreated At:", Time.now], :styles=>[nil, date_time]
+    #   ws.add_row ["Generated At:", Time.now], :styles=>[nil, date_time]
     #   ws.add_row ["Previous Year Quarterly Profits (JPY)"], :style=>title
     #   ws.add_row ["Quarter", "Profit", "% of Total"], :style=>title
     #   ws.add_row ["Q1", 4000, 40], :style=>[title, currency, percent]
@@ -227,6 +228,8 @@ module Axlsx
     # An index for cell styles where keys are styles codes as per Axlsx::Style and values are Cell#raw_style
     # The reason for the backward key/value ordering is that style lookup must be most efficient, while `add_style` can be less efficient
     def add_style(options = {})
+      options = options.dup
+
       # Default to :xf
       options[:type] ||= :xf
 
@@ -245,7 +248,7 @@ module Axlsx
 
         font_defaults = { name: @fonts.first.name, sz: @fonts.first.sz, family: @fonts.first.family }
 
-        raw_style = { type: :xf }.merge(font_defaults).merge(options)
+        raw_style = { type: :xf }.merge(font_defaults, options)
 
         if raw_style[:format_code]
           raw_style.delete(:num_fmt)
@@ -275,12 +278,25 @@ module Axlsx
       if options[:type] == :xf
         xf_index = (cellXfs << style)
 
-        # Add styles to style_index cache for re-use
+        # Add styles to style_index cache for reuse
         style_index[xf_index] = raw_style
 
         xf_index
       else
         dxfs << style
+      end
+    end
+
+    # Returns the index of a cellXfs entry that is identical to the one at base_style_index
+    # but with quotePrefix set to true. Caches derived styles to avoid duplication.
+    # @param [Integer] base_style_index The index of the base style in cellXfs
+    # @return [Integer] The index of the quotePrefix-enabled style
+    def quote_prefix_style_for(base_style_index)
+      @quote_prefix_cache ||= {}
+      @quote_prefix_cache[base_style_index] ||= begin
+        new_xf = cellXfs[base_style_index].dup
+        new_xf.quotePrefix = true
+        cellXfs << new_xf
       end
     end
 
@@ -298,7 +314,7 @@ module Axlsx
 
     # parses add_style options for alignment
     # noop if options hash does not include :alignment key
-    # @option options [Hash] alignment A hash of options to prive the CellAlignment intializer
+    # @option options [Hash] alignment A hash of options to prive the CellAlignment initializer
     # @return [CellAlignment]
     # @see CellAlignment
     def parse_alignment_options(options = {})
@@ -325,27 +341,60 @@ module Axlsx
     def parse_font_options(options = {})
       return if (options.keys & [:fg_color, :sz, :b, :i, :u, :strike, :outline, :shadow, :charset, :family, :font_name]).empty?
 
-      Axlsx.instance_values_for(fonts.first).each do |key, value|
-        # Thanks for that 1.8.7 - cant do a simple merge...
-        options[key.to_sym] = value unless options.key?(key.to_sym)
-      end
-      font = Font.new(options)
+      font = Font.new(Axlsx.instance_values_for(fonts.first).merge(options))
       font.color = Color.new(rgb: options[:fg_color]) if options[:fg_color]
       font.name = options[:font_name] if options[:font_name]
       options[:type] == :dxf ? font : fonts << font
     end
 
     # parses add_style options for fills. If the options hash contains :type => :dxf we return a Fill object. If not, we return the index of the fill after being added to the fills collection.
-    # @note noop if :bg_color is not specified in options
-    # @option options [String] bg_color The rgb color to apply to the fill
+    # @note noop unless at least one of the documented attributes is specified in options
+    # @option options [String] bg_color The rgb color to apply to the fill. An alias for pattern_bg_color if you need only a solid background
+    # @option options [String] pattern_type The fill pattern to apply to the fill
+    # @option options [String] pattern_bg_color The rgb color to apply to the fill as the first color
+    # @option options [String] pattern_fg_color The rgb color to apply to the fill as the second color
     # @return [Fill|Integer]
     def parse_fill_options(options = {})
-      return unless options[:bg_color]
+      return unless options[:bg_color] || options[:pattern_type] || options[:pattern_bg_color] || options[:pattern_fg_color]
 
-      color = Color.new(rgb: options[:bg_color])
+      pattern_type = options[:pattern_type] || :solid
       dxf = options[:type] == :dxf
-      color_key = dxf ? :bgColor : :fgColor
-      pattern = PatternFill.new(:patternType => :solid, color_key => color)
+
+      pattern_options = {
+        patternType: pattern_type
+      }
+
+      if options[:pattern_bg_color] && options[:bg_color]
+        warn 'Both `bg_color` and `pattern_bg_color` got defined. To get a solid background without defining it in `patter_type`, use only `bg_color`, otherwise use only `pattern_bg_color` to avoid confusion.'
+      end
+
+      bg_color = options[:pattern_bg_color] || options[:bg_color]
+      fg_color = options[:pattern_fg_color]
+
+      # Both bgColor and fgColor happens to configure the background of the cell.
+      # One of them sets the "background" of the cell, while the other one is
+      # responsible for the "pattern" of the cell. When you pick "solid" pattern for
+      # a normal xf style, then it's a rectangle covering all bgColor with fgColor,
+      # which means we need to to set the given background color to fgColor as well.
+      # For some reason I wasn't able find, it works the opposite for dxf styles
+      # (differential formatting records), so to get the expected color, we need
+      # to put it into bgColor. We only need these cross-assignments when using
+      # "solid" pattern and the user provided only one color to get the least
+      # amount of surprise
+
+      if bg_color
+        pattern_options[:bgColor] = Color.new(rgb: bg_color)
+      elsif pattern_type == :solid && fg_color
+        pattern_options[:bgColor] = Color.new(rgb: fg_color)
+      end
+
+      if fg_color
+        pattern_options[:fgColor] = Color.new(rgb: fg_color)
+      elsif pattern_type == :solid && bg_color
+        pattern_options[:fgColor] = Color.new(rgb: bg_color)
+      end
+
+      pattern = PatternFill.new(pattern_options)
       fill = Fill.new(pattern)
       dxf ? fill : fills << fill
     end

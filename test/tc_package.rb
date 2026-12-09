@@ -1,13 +1,10 @@
 # frozen_string_literal: true
 
 require 'tc_helper'
-require 'support/capture_warnings'
 
-class TestPackage < Test::Unit::TestCase
-  include CaptureWarnings
-
+class TestPackage < Minitest::Test
   def setup
-    @package = Axlsx::Package.new
+    @package = Axlsx::Package.new(created_at: Time.utc(2013, 1, 1, 12, 0))
     ws = @package.workbook.add_worksheet
     ws.add_row ['Can', 'we', 'build it?']
     ws.add_row ['Yes!', 'We', 'can!']
@@ -97,30 +94,30 @@ class TestPackage < Test::Unit::TestCase
   def test_use_autowidth
     @package.use_autowidth = false
 
-    refute(@package.workbook.use_autowidth)
+    assert_false(@package.workbook.use_autowidth)
   end
 
   def test_core_accessor
     assert_equal(@package.core, Axlsx.instance_values_for(@package)["core"])
-    assert_raise(NoMethodError) { @package.core = nil }
+    assert_raises(NoMethodError) { @package.core = nil }
   end
 
   def test_app_accessor
     assert_equal(@package.app, Axlsx.instance_values_for(@package)["app"])
-    assert_raise(NoMethodError) { @package.app = nil }
+    assert_raises(NoMethodError) { @package.app = nil }
   end
 
   def test_use_shared_strings
     assert_nil(@package.use_shared_strings)
-    assert_raise(ArgumentError) { @package.use_shared_strings 9 }
-    assert_nothing_raised { @package.use_shared_strings = true }
+    assert_raises(ArgumentError) { @package.use_shared_strings 9 }
+    refute_raises { @package.use_shared_strings = true }
     assert_equal(@package.use_shared_strings, @package.workbook.use_shared_strings)
   end
 
   def test_default_objects_are_created
-    assert(Axlsx.instance_values_for(@package)["app"].is_a?(Axlsx::App), 'App object not created')
-    assert(Axlsx.instance_values_for(@package)["core"].is_a?(Axlsx::Core), 'Core object not created')
-    assert(@package.workbook.is_a?(Axlsx::Workbook), 'Workbook object not created')
+    assert_kind_of(Axlsx::App, Axlsx.instance_values_for(@package)["app"], 'App object not created')
+    assert_kind_of(Axlsx::Core, Axlsx.instance_values_for(@package)["core"], 'Core object not created')
+    assert_kind_of(Axlsx::Workbook, @package.workbook, 'Workbook object not created')
     assert_empty(Axlsx::Package.new.workbook.worksheets, 'Workbook should not have sheets by default')
   end
 
@@ -136,6 +133,7 @@ class TestPackage < Test::Unit::TestCase
 
     assert_zip_file_matches_package(@fname, @package)
     assert_created_with_rubyzip(@fname, @package)
+    assert_zip_file_has_no_zip64(@fname)
     File.delete(@fname)
   end
 
@@ -182,13 +180,62 @@ class TestPackage < Test::Unit::TestCase
     File.delete(@fname)
   end
 
+  def test_serialize_with_password
+    skip("Encryption is only supported on MRI Ruby") unless mri?
+
+    password = 'abc123'
+    @package.serialize(@fname, password: password)
+
+    decrypted_fname = 'axlsx_test_serialization_decrypted.xlsx'
+    OoxmlCrypt.decrypt_file(@fname, password, decrypted_fname)
+
+    assert_zip_file_matches_package(decrypted_fname, @package)
+    assert_created_with_rubyzip(decrypted_fname, @package)
+
+    File.delete(@fname)
+    File.delete(decrypted_fname)
+  end
+
+  def test_serialization_with_password_and_zip_command
+    skip("Encryption is only supported on MRI Ruby") unless mri?
+
+    fname = "#{Dir.tmpdir}/#{@fname}"
+    password = 'abc123'
+    @package.serialize(fname, zip_command: 'zip', password: password)
+
+    decrypted_fname = 'axlsx_test_serialization_decrypted.xlsx'
+    OoxmlCrypt.decrypt_file(fname, password, decrypted_fname)
+
+    assert_zip_file_matches_package(decrypted_fname, @package)
+    assert_created_with_zip_command(decrypted_fname, @package)
+
+    File.delete(fname)
+    File.delete(decrypted_fname)
+  end
+
+  def test_serialize_with_password_no_ooxml_crypt
+    hide_const('OoxmlCrypt')
+
+    assert_raises(RuntimeError, 'Axlsx encryption requires ooxml_crypt gem') do
+      @package.to_stream(password: 'abc123')
+    end
+  end
+
   def assert_zip_file_matches_package(fname, package)
     zf = Zip::File.open(fname)
     package.send(:parts).each { |part| zf.get_entry(part[:entry]) }
   end
 
+  def assert_zip_file_has_no_zip64(fname)
+    return unless defined?(Zip::VERSION) && Zip::VERSION >= '3.2'
+
+    zf = Zip::File.open(fname)
+
+    assert(zf.entries.none?(&:zip64?))
+  end
+
   def assert_created_with_rubyzip(fname, package)
-    assert_equal 2098, get_mtime(fname, package).year, "XLSX files created with RubyZip have 2098 as the file mtime"
+    assert_equal package.core.created.year, get_mtime(fname, package).year, "XLSX files created with RubyZip have the package creation year as the file mtime"
   end
 
   def assert_created_with_zip_command(fname, package)
@@ -203,24 +250,20 @@ class TestPackage < Test::Unit::TestCase
   end
 
   def test_serialization_with_deprecated_argument
-    warnings = capture_warnings do
+    assert_output(nil, /confirm_valid as a boolean is deprecated/) do
       @package.serialize(@fname, false)
     end
 
-    assert_equal 1, warnings.size
-    assert_includes warnings.first, "confirm_valid as a boolean is deprecated"
     File.delete(@fname)
   end
 
   def test_serialization_with_deprecated_three_arguments
-    warnings = capture_warnings do
+    assert_output(nil, /with 3 arguments is deprecated.*confirm_valid as a boolean is deprecated/m) do
       @package.serialize(@fname, true, zip_command: "zip")
     end
 
     assert_zip_file_matches_package(@fname, @package)
     assert_created_with_zip_command(@fname, @package)
-    assert_equal 2, warnings.size
-    assert_includes warnings.first, "with 3 arguments is deprecated"
     File.delete(@fname)
   end
 
@@ -260,6 +303,7 @@ class TestPackage < Test::Unit::TestCase
 
   def test_parts
     p = @package.send(:parts)
+
     # all parts have an entry
     assert_equal(1, p.count { |part| part[:entry].include?('_rels/.rels') }, "rels missing")
     assert_equal(1, p.count { |part| part[:entry].include?('docProps/core.xml') }, "core missing")
@@ -267,7 +311,10 @@ class TestPackage < Test::Unit::TestCase
     assert_equal(1, p.count { |part| part[:entry].include?('xl/_rels/workbook.xml.rels') }, "workbook rels missing")
     assert_equal(1, p.count { |part| part[:entry].include?('xl/workbook.xml') }, "workbook missing")
     assert_equal(1, p.count { |part| part[:entry].include?('[Content_Types].xml') }, "content types missing")
-    assert_equal(1, p.count { |part| part[:entry].include?('xl/styles.xml') }, "styles missin")
+    assert_equal(1, p.count { |part| part[:entry].include?('xl/styles.xml') }, "styles missing")
+    assert_equal(1, p.count { |part| part[:entry].include?('xl/theme/theme1.xml') }, "theme missing")
+
+    # verify correct numbers of parts
     assert_equal(p.count { |part| %r{xl/drawings/_rels/drawing\d\.xml\.rels}.match?(part[:entry]) }, @package.workbook.drawings.size, "one or more drawing rels missing")
     assert_equal(p.count { |part| %r{xl/drawings/drawing\d\.xml}.match?(part[:entry]) }, @package.workbook.drawings.size, "one or more drawings missing")
     assert_equal(p.count { |part| %r{xl/charts/chart\d\.xml}.match?(part[:entry]) }, @package.workbook.charts.size, "one or more charts missing")
@@ -278,13 +325,43 @@ class TestPackage < Test::Unit::TestCase
     assert_equal(p.count { |part| %r{xl/pivotTables/_rels/pivotTable\d\.xml.rels}.match?(part[:entry]) }, @package.workbook.worksheets.first.pivot_tables.size, "one or more pivot tables rels missing")
     assert_equal(p.count { |part| %r{xl/pivotCache/pivotCacheDefinition\d\.xml}.match?(part[:entry]) }, @package.workbook.worksheets.first.pivot_tables.size, "one or more pivot tables missing")
 
+    # actual numbers of parts
+    assert_equal(1, @package.workbook.worksheets.size)
+    assert_equal(1, @package.workbook.worksheets.size)
+    assert_equal(1, @package.workbook.drawings.size)
+    assert_equal(5, @package.workbook.charts.size)
+    assert_equal(1, @package.workbook.comments.size)
+    assert_equal(1, @package.workbook.worksheets.first.pivot_tables.size)
+    assert_equal(1, @package.workbook.worksheets.first.pivot_tables.size)
+
     # no mystery parts
-    assert_equal(25, p.size)
+    assert_equal(26, p.size)
 
     # sorted for correct MIME detection
     assert_equal("[Content_Types].xml", p[0][:entry], "first entry should be `[Content_Types].xml`")
     assert_equal("_rels/.rels", p[1][:entry], "second entry should be `_rels/.rels`")
     assert_match(%r{\Axl/}, p[2][:entry], "third entry should begin with `xl/`")
+  end
+
+  def test_part_schemas_and_types
+    assert_part_schema_and_type('xl/styles.xml', Axlsx::SML_XSD, Axlsx::Styles, 'styles')
+    assert_part_schema_and_type('xl/theme/theme1.xml', Axlsx::THEME_XSD, Axlsx::Theme, 'theme')
+    assert_part_schema_and_type('docProps/core.xml', Axlsx::CORE_XSD, Axlsx::Core, 'core')
+    assert_part_schema_and_type('docProps/app.xml', Axlsx::APP_XSD, Axlsx::App, 'app')
+    assert_part_schema_and_type('xl/workbook.xml', Axlsx::SML_XSD, Axlsx::Workbook, 'workbook')
+    assert_part_schema_and_type('[Content_Types].xml', Axlsx::CONTENT_TYPES_XSD, Axlsx::ContentType, 'content types')
+    assert_part_schema_and_type('_rels/.rels', Axlsx::RELS_XSD, Axlsx::Relationships, 'main relationships')
+    assert_part_schema_and_type('xl/_rels/workbook.xml.rels', Axlsx::RELS_XSD, Axlsx::Relationships, 'workbook relationships')
+  end
+
+  def test_part_array_schemas_and_types
+    assert_part_array_schema_and_type(%r{xl/worksheets/sheet\d\.xml}, Axlsx::SML_XSD, Axlsx::Worksheet, 'worksheet')
+    assert_part_array_schema_and_type(%r{xl/worksheets/_rels/sheet\d\.xml\.rels}, Axlsx::RELS_XSD, Axlsx::Relationships, 'worksheet relationships')
+    assert_part_array_schema_and_type(%r{xl/drawings/drawing\d\.xml}, Axlsx::DRAWING_XSD, Axlsx::Drawing, 'drawing')
+    assert_part_array_schema_and_type(%r{xl/charts/chart\d\.xml}, Axlsx::DRAWING_XSD, nil, 'chart')
+    assert_part_array_schema_and_type(%r{xl/comments\d\.xml}, Axlsx::SML_XSD, Axlsx::Comments, 'comment')
+    assert_part_array_schema_and_type(%r{xl/tables/table\d\.xml}, Axlsx::SML_XSD, Axlsx::Table, 'table')
+    assert_part_array_schema_and_type(%r{xl/pivotTables/_rels/pivotTable\d\.xml\.rels}, Axlsx::RELS_XSD, Axlsx::Relationships, 'pivot table relationships')
   end
 
   def test_shared_strings_requires_part
@@ -293,10 +370,16 @@ class TestPackage < Test::Unit::TestCase
     p = @package.send(:parts)
 
     assert_equal(1, p.count { |part| part[:entry].include?('xl/sharedStrings.xml') }, "shared strings table missing")
+
+    # Verify shared strings part uses correct schema
+    shared_strings_part = p.find { |part| part[:entry].include?('xl/sharedStrings.xml') }
+
+    assert_equal(Axlsx::SML_XSD, shared_strings_part[:schema], "shared strings should use SML_XSD schema")
+    assert_kind_of(Axlsx::SharedStringsTable, shared_strings_part[:doc], "shared strings document should be a SharedStringsTable instance")
   end
 
   def test_workbook_is_a_workbook
-    assert @package.workbook.is_a? Axlsx::Workbook
+    assert_kind_of Axlsx::Workbook, @package.workbook
   end
 
   def test_base_content_types
@@ -307,8 +390,9 @@ class TestPackage < Test::Unit::TestCase
     assert_equal(1, ct.count { |c| c.ContentType == Axlsx::APP_CT }, "app content type missing")
     assert_equal(1, ct.count { |c| c.ContentType == Axlsx::CORE_CT }, "core content type missing")
     assert_equal(1, ct.count { |c| c.ContentType == Axlsx::STYLES_CT }, "styles content type missing")
+    assert_equal(1, ct.count { |c| c.ContentType == Axlsx::THEME_CT }, "theme content type missing")
     assert_equal(1, ct.count { |c| c.ContentType == Axlsx::WORKBOOK_CT }, "workbook content type missing")
-    assert_equal(6, ct.size)
+    assert_equal(7, ct.size)
   end
 
   def test_content_type_added_with_shared_strings
@@ -326,7 +410,7 @@ class TestPackage < Test::Unit::TestCase
   def test_to_stream
     stream = @package.to_stream
 
-    assert(stream.is_a?(StringIO))
+    assert_kind_of(StringIO, stream)
     # this is just a roundabout guess for a package as it is build now
     # in testing.
     assert_operator(stream.size, :>, 80_000)
@@ -352,8 +436,100 @@ class TestPackage < Test::Unit::TestCase
     assert_equal 1, wb.styles.style_index.count
   end
 
-  def test_encrypt
-    # this is no where near close to ready yet
-    refute(@package.encrypt('your_mom.xlsxl', 'has a password'))
+  def test_to_stream_with_password
+    skip("Encryption is only supported on MRI Ruby") unless mri?
+
+    password = 'abc123'
+    stream = @package.to_stream(password: password)
+
+    assert_kind_of(StringIO, stream)
+    OoxmlCrypt.decrypt(stream.read, password)
+  end
+
+  def test_to_stream_with_password_no_ooxml_crypt
+    hide_const('OoxmlCrypt')
+
+    assert_raises(RuntimeError, 'Axlsx encryption requires ooxml_crypt gem') do
+      @package.to_stream(password: 'abc123')
+    end
+  end
+
+  def test_xml_valid
+    assert_valid_xml_for_part('xl/styles.xml')
+    assert_valid_xml_for_part('xl/theme/theme1.xml')
+    assert_valid_xml_for_part('docProps/core.xml')
+    assert_valid_xml_for_part('docProps/app.xml')
+    assert_valid_xml_for_part('xl/workbook.xml')
+    assert_valid_xml_for_part('[Content_Types].xml')
+    assert_valid_xml_for_part('_rels/.rels')
+    assert_valid_xml_for_part('xl/_rels/workbook.xml.rels')
+  end
+
+  def test_xml_valid_array_parts
+    assert_valid_xml_for_parts_matching(%r{xl/worksheets/sheet\d\.xml}, "worksheet")
+    assert_valid_xml_for_parts_matching(%r{xl/worksheets/_rels/sheet\d\.xml\.rels}, "worksheet relationships")
+    assert_valid_xml_for_parts_matching(%r{xl/drawings/drawing\d\.xml}, "drawing")
+    assert_valid_xml_for_parts_matching(%r{xl/charts/chart\d\.xml}, "chart")
+    assert_valid_xml_for_parts_matching(%r{xl/comments\d\.xml}, "comment")
+    assert_valid_xml_for_parts_matching(%r{xl/tables/table\d\.xml}, "table")
+  end
+
+  def test_xml_valid_shared_strings
+    @package.use_shared_strings = true
+    @package.to_stream # ensure all cell_serializer paths are hit
+
+    assert_valid_xml_for_part('xl/sharedStrings.xml')
+  end
+
+  private
+
+  def assert_part_schema_and_type(entry_name, expected_schema, expected_class, description)
+    part = @package.send(:parts).find { |p| p[:entry].include?(entry_name) }
+
+    refute_nil(part, "Part #{entry_name} not found")
+    assert_equal(expected_schema, part[:schema], "#{description} should use #{expected_schema} schema")
+    assert_kind_of(expected_class, part[:doc], "#{description} document should be a #{expected_class} instance")
+  end
+
+  def assert_part_array_schema_and_type(pattern, expected_schema, expected_class, description)
+    matching_parts = @package.send(:parts).select { |part| pattern.match?(part[:entry]) }
+
+    matching_parts.each do |part|
+      assert_equal(expected_schema, part[:schema], "#{description} #{part[:entry]} should use #{expected_schema} schema")
+      if expected_class
+        assert_kind_of(expected_class, part[:doc], "#{description} document should be a #{expected_class} instance")
+      end
+    end
+  end
+
+  def assert_valid_xml(doc, part_name)
+    refute_nil(doc, "Document for #{part_name} should not be nil")
+
+    xml_string = doc.to_xml_string
+
+    refute_empty(xml_string, "XML string for #{part_name} should not be empty")
+
+    # Verify the XML is well-formed using strict parsing
+    refute_raises { Nokogiri::XML(xml_string, &:strict) }
+
+    # Verify XML has a root element
+    parsed_doc = Nokogiri::XML(xml_string)
+
+    refute_nil(parsed_doc.root, "XML for #{part_name} should have a root element")
+  end
+
+  def assert_valid_xml_for_part(entry_name)
+    part = @package.send(:parts).find { |p| p[:entry].include?(entry_name) }
+
+    refute_nil(part, "Part #{entry_name} not found")
+    assert_valid_xml(part[:doc], entry_name)
+  end
+
+  def assert_valid_xml_for_parts_matching(pattern, description)
+    matching_parts = @package.send(:parts).select { |part| pattern.match?(part[:entry]) }
+
+    matching_parts.each do |part|
+      assert_valid_xml(part[:doc], "#{description} #{part[:entry]}")
+    end
   end
 end

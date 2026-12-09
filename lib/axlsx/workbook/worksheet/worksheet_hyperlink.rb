@@ -6,6 +6,7 @@ module Axlsx
     include Axlsx::OptionsParser
     include Axlsx::Accessors
     include Axlsx::SerializedAttributes
+
     # Creates a new hyperlink object.
     # @note the preferred way to add hyperlinks to your worksheet is the Worksheet#add_hyperlink method
     # @param [Worksheet] worksheet the Worksheet that owns this hyperlink
@@ -55,7 +56,7 @@ module Axlsx
       Relationship.new(self, HYPERLINK_R, location, target_mode: :External)
     end
 
-    # Seralize the object
+    # Serialize the object
     # @param [String] str
     # @return [String]
     def to_xml_string(str = +'')
@@ -69,7 +70,7 @@ module Axlsx
     # r:id should only be specified for external targets.
     # @return [Hash]
     def location_or_id
-      @target == :external ? { "r:id": relationship.Id } : { location: Axlsx.coder.encode(location) }
+      @target == :external ? { "r:id": relationship.Id } : { location: Axlsx.escape_xml(location) }
     end
   end
 end

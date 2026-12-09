@@ -1,6 +1,7 @@
 inherit_from: .rubocop_todo.yml
 
-require:
+plugins:
+  - rubocop-packaging
   - rubocop-performance
   - rubocop-minitest
 
@@ -12,9 +13,12 @@ AllCops:
   DisplayStyleGuide: true
   ExtraDetails: true
   Exclude:
-    - 'docs/**/*'
-    - 'examples/**/*'
-    - 'vendor/bundle/**/*'
+    - .git/**/*
+    - .github/**/*
+    - docs/**/*
+    - examples/**/*
+    - tmp/**/*
+    - vendor/**/*
 
 Gemspec:
   Enabled: true
@@ -31,10 +35,24 @@ Layout/ExtraSpacing:
 Lint:
   Enabled: true
 
+Lint/SuppressedException:
+  Exclude:
+    - 'test/**/*'
+
 Minitest:
   Enabled: true
 
+Minitest/RefuteFalse:
+  Enabled: false
+
 Naming:
+  Enabled: true
+
+Naming/PredicateMethod:
+  Exclude:
+    - 'test/**/*'
+
+Packaging:
   Enabled: true
 
 Performance:
@@ -46,6 +64,20 @@ Security:
 Style:
   Enabled: true
 
+# Disabled for performance.
+Style/ComparableBetween:
+  Enabled: false
+
+# Disabled for performance. Reconsider when dropping Ruby < 3.4 support
+Style/MultipleComparison:
+  Enabled: false
+
 Style/NumericLiterals:
   Exclude:
     - 'lib/**/*'
+
+Style/NumericPredicate:
+  EnforcedStyle: comparison
+
+Style/SafeNavigationChainLength:
+  Max: 5

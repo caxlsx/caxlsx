@@ -8,6 +8,7 @@ module Axlsx
 
     include Axlsx::SerializedAttributes
     include Axlsx::OptionsParser
+
     # Creates a new Xf object
     # @option options [Integer] numFmtId
     # @option options [Integer] fontId
@@ -62,7 +63,7 @@ module Axlsx
     # @return [Integer]
     attr_reader :xfId
 
-    # indecates if text should be prefixed by a single quote in the cell
+    # indicates if text should be prefixed by a single quote in the cell
     # @return [Boolean]
     attr_reader :quotePrefix
 

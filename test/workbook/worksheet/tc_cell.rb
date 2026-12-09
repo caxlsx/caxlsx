@@ -2,7 +2,7 @@
 
 require 'tc_helper'
 
-class TestCell < Test::Unit::TestCase
+class TestCell < Minitest::Test
   def setup
     p = Axlsx::Package.new
     p.use_shared_strings = true
@@ -99,14 +99,14 @@ class TestCell < Test::Unit::TestCase
   end
 
   def test_style
-    assert_raise(ArgumentError, "must reject invalid style indexes") { @c.style = @c.row.worksheet.workbook.styles.cellXfs.size }
-    assert_nothing_raised("must allow valid style index changes") { @c.style = 1 }
+    assert_raises(ArgumentError, "must reject invalid style indexes") { @c.style = @c.row.worksheet.workbook.styles.cellXfs.size }
+    refute_raises { @c.style = 1 }
     assert_equal(1, @c.style)
   end
 
   def test_type
-    assert_raise(ArgumentError, "type must be :string, :integer, :float, :date, :time, :boolean") { @c.type = :array }
-    assert_nothing_raised("type can be changed") { @c.type = :string }
+    assert_raises(ArgumentError, "type must be :string, :integer, :float, :date, :time, :boolean") { @c.type = :array }
+    refute_raises { @c.type = :string }
     assert_equal("1.0", @c.value, "changing type casts the value")
     assert_equal(:float, @row.add_cell(1.0 / (10**7)).type, 'properly identify exponential floats as float type')
     assert_equal(:time, @row.add_cell(Time.now).type, 'time should be time')
@@ -114,9 +114,19 @@ class TestCell < Test::Unit::TestCase
     assert_equal(:boolean, @row.add_cell(true).type, 'boolean should be boolean')
   end
 
+  def test_integer_inference_preserves_values_and_xml
+    [0, -37, (2**53) + 1, 2**80, -(2**80), 10**1000, -(10**1000)].each do |value|
+      cell = @row.add_cell(value)
+
+      assert_equal(:integer, cell.type)
+      assert_equal(value, cell.value)
+      assert_equal(value.to_s, Nokogiri::XML(cell.to_xml_string(0, 0)).at_xpath('//v').text)
+    end
+  end
+
   def test_value
-    assert_raise(ArgumentError, "type must be :string, :integer, :float, :date, :time, :boolean") { @c.type = :array }
-    assert_nothing_raised("type can be changed") { @c.type = :string }
+    assert_raises(ArgumentError, "type must be :string, :integer, :float, :date, :time, :boolean") { @c.type = :array }
+    refute_raises { @c.type = :string }
     assert_equal("1.0", @c.value, "changing type casts the value")
   end
 
@@ -127,6 +137,8 @@ class TestCell < Test::Unit::TestCase
 
   def test_cell_type_from_value
     assert_equal(:float, @c.send(:cell_type_from_value, 1.0))
+    assert_equal(:richtext, @c.send(:cell_type_from_value, Axlsx::RichText.new("Entrepôt")))
+    assert_equal(:richtext, @c.send(:cell_type_from_value, Axlsx::RichText.new("Depot")))
     assert_equal(:float, @c.send(:cell_type_from_value, "1e1"))
     assert_equal(:float, @c.send(:cell_type_from_value, "1e#{Float::MAX_10_EXP}"))
     assert_equal(:string, @c.send(:cell_type_from_value, "1e#{Float::MAX_10_EXP + 1}"))
@@ -138,13 +150,16 @@ class TestCell < Test::Unit::TestCase
     assert_equal(:time, @c.send(:cell_type_from_value, Time.now))
     assert_equal(:string, @c.send(:cell_type_from_value, []))
     assert_equal(:string, @c.send(:cell_type_from_value, "d"))
+    assert_equal(:string, @c.send(:cell_type_from_value, "Entrepôt"))
+    assert_equal(:string, @c.send(:cell_type_from_value, "１２"))
     assert_equal(:string, @c.send(:cell_type_from_value, nil))
     assert_equal(:integer, @c.send(:cell_type_from_value, -1))
     assert_equal(:boolean, @c.send(:cell_type_from_value, true))
     assert_equal(:boolean, @c.send(:cell_type_from_value, false))
     assert_equal(:float, @c.send(:cell_type_from_value, 1.0 / (10**6)))
     assert_equal(:richtext, @c.send(:cell_type_from_value, Axlsx::RichText.new))
-    assert_equal(:iso_8601, @c.send(:cell_type_from_value, '2008-08-30T01:45:36.123+09:00'))
+    assert_equal(:string, @c.send(:cell_type_from_value, '2008-08-30T01:45:36.123+09:00')) # see https://github.com/caxlsx/caxlsx/issues/354
+    assert_equal(:iso_8601, @c.send(:cell_type_from_value, '2008-08-30T01:45:36.123'))
   end
 
   def test_cell_type_from_value_looks_like_number_but_is_not
@@ -215,63 +230,63 @@ class TestCell < Test::Unit::TestCase
   end
 
   def test_color
-    assert_raise(ArgumentError) { @c.color = -1.1 }
-    assert_nothing_raised { @c.color = "FF00FF00" }
+    assert_raises(ArgumentError) { @c.color = -1.1 }
+    refute_raises { @c.color = "FF00FF00" }
     assert_equal("FF00FF00", @c.color.rgb)
   end
 
   def test_scheme
-    assert_raise(ArgumentError) { @c.scheme = -1.1 }
-    assert_nothing_raised { @c.scheme = :major }
+    assert_raises(ArgumentError) { @c.scheme = -1.1 }
+    refute_raises { @c.scheme = :major }
     assert_equal(:major, @c.scheme)
   end
 
   def test_vertAlign
-    assert_raise(ArgumentError) { @c.vertAlign = -1.1 }
-    assert_nothing_raised { @c.vertAlign = :baseline }
+    assert_raises(ArgumentError) { @c.vertAlign = -1.1 }
+    refute_raises { @c.vertAlign = :baseline }
     assert_equal(:baseline, @c.vertAlign)
   end
 
   def test_sz
-    assert_raise(ArgumentError) { @c.sz = -1.1 }
-    assert_nothing_raised { @c.sz = 12 }
+    assert_raises(ArgumentError) { @c.sz = -1.1 }
+    refute_raises { @c.sz = 12 }
     assert_equal(12, @c.sz)
   end
 
   def test_extend
-    assert_raise(ArgumentError) { @c.extend = -1.1 }
-    assert_nothing_raised { @c.extend = false }
-    refute(@c.extend)
+    assert_raises(ArgumentError) { @c.extend = -1.1 }
+    refute_raises { @c.extend = false }
+    assert_false(@c.extend)
   end
 
   def test_condense
-    assert_raise(ArgumentError) { @c.condense = -1.1 }
-    assert_nothing_raised { @c.condense = false }
-    refute(@c.condense)
+    assert_raises(ArgumentError) { @c.condense = -1.1 }
+    refute_raises { @c.condense = false }
+    assert_false(@c.condense)
   end
 
   def test_shadow
-    assert_raise(ArgumentError) { @c.shadow = -1.1 }
-    assert_nothing_raised { @c.shadow = false }
-    refute(@c.shadow)
+    assert_raises(ArgumentError) { @c.shadow = -1.1 }
+    refute_raises { @c.shadow = false }
+    assert_false(@c.shadow)
   end
 
   def test_outline
-    assert_raise(ArgumentError) { @c.outline = -1.1 }
-    assert_nothing_raised { @c.outline = false }
-    refute(@c.outline)
+    assert_raises(ArgumentError) { @c.outline = -1.1 }
+    refute_raises { @c.outline = false }
+    assert_false(@c.outline)
   end
 
   def test_strike
-    assert_raise(ArgumentError) { @c.strike = -1.1 }
-    assert_nothing_raised { @c.strike = false }
-    refute(@c.strike)
+    assert_raises(ArgumentError) { @c.strike = -1.1 }
+    refute_raises { @c.strike = false }
+    assert_false(@c.strike)
   end
 
   def test_u
     @c.type = :string
-    assert_raise(ArgumentError) { @c.u = -1.1 }
-    assert_nothing_raised { @c.u = :single }
+    assert_raises(ArgumentError) { @c.u = -1.1 }
+    refute_raises { @c.u = :single }
     assert_equal(:single, @c.u)
     doc = Nokogiri::XML(@c.to_xml_string(1, 1))
 
@@ -279,33 +294,33 @@ class TestCell < Test::Unit::TestCase
   end
 
   def test_i
-    assert_raise(ArgumentError) { @c.i = -1.1 }
-    assert_nothing_raised { @c.i = false }
-    refute(@c.i)
+    assert_raises(ArgumentError) { @c.i = -1.1 }
+    refute_raises { @c.i = false }
+    assert_false(@c.i)
   end
 
   def test_rFont
-    assert_raise(ArgumentError) { @c.font_name = -1.1 }
-    assert_nothing_raised { @c.font_name = "Arial" }
+    assert_raises(ArgumentError) { @c.font_name = -1.1 }
+    refute_raises { @c.font_name = "Arial" }
     assert_equal("Arial", @c.font_name)
   end
 
   def test_charset
-    assert_raise(ArgumentError) { @c.charset = -1.1 }
-    assert_nothing_raised { @c.charset = 1 }
+    assert_raises(ArgumentError) { @c.charset = -1.1 }
+    refute_raises { @c.charset = 1 }
     assert_equal(1, @c.charset)
   end
 
   def test_family
-    assert_raise(ArgumentError) { @c.family = -1.1 }
-    assert_nothing_raised { @c.family = 5 }
+    assert_raises(ArgumentError) { @c.family = -1.1 }
+    refute_raises { @c.family = 5 }
     assert_equal(5, @c.family)
   end
 
   def test_b
-    assert_raise(ArgumentError) { @c.b = -1.1 }
-    assert_nothing_raised { @c.b = false }
-    refute(@c.b)
+    assert_raises(ArgumentError) { @c.b = -1.1 }
+    refute_raises { @c.b = false }
+    assert_false(@c.b)
   end
 
   def test_merge_with_string
@@ -333,7 +348,7 @@ class TestCell < Test::Unit::TestCase
   end
 
   def test_ssti
-    assert_raise(ArgumentError, "ssti must be an unsigned integer!") { @c.send(:ssti=, -1) }
+    assert_raises(ArgumentError, "ssti must be an unsigned integer!") { @c.send(:ssti=, -1) }
     @c.send :ssti=, 1
 
     assert_equal(1, @c.ssti)
@@ -574,5 +589,167 @@ class TestCell < Test::Unit::TestCase
     errors = schema.validate(doc)
 
     assert_empty(errors)
+  end
+
+  private
+
+  def add_secure_row(values, secure_formulas: true, **row_opts)
+    p = Axlsx::Package.new
+    ws = p.workbook.add_worksheet(secure_formulas: secure_formulas) do |sheet|
+      sheet.add_row values, **row_opts
+    end
+    [p, ws, ws.rows.first.cells]
+  end
+
+  public
+
+  def test_secure_formulas_applies_quote_prefix
+    pkg, _ws, cells = add_secure_row(["+cmd|'/C powershell'!A0", "-SUM(A1)", "@SUM(A1)", "normal text"])
+
+    assert_predicate cells[0], :needs_quote_prefix?
+    assert_predicate cells[1], :needs_quote_prefix?
+    assert_predicate cells[2], :needs_quote_prefix?
+    refute_predicate cells[3], :needs_quote_prefix?
+
+    assert_operator cells[0].effective_style_index, :>, 0
+    assert_equal 0, cells[3].effective_style_index
+
+    xf = pkg.workbook.styles.cellXfs[cells[0].effective_style_index]
+
+    assert xf.quotePrefix
+  end
+
+  def test_secure_formulas_does_not_affect_non_string_types
+    _p, _ws, cells = add_secure_row([-1, -2.5, "+44 7700 900000"])
+
+    refute_predicate cells[0], :needs_quote_prefix?
+    refute_predicate cells[1], :needs_quote_prefix?
+    assert_predicate cells[2], :needs_quote_prefix?
+  end
+
+  def test_secure_formulas_default_is_false
+    _p, _ws, cells = add_secure_row(["+cmd|'/C powershell'!A0"], secure_formulas: false)
+
+    refute_predicate cells.first, :needs_quote_prefix?
+  end
+
+  def test_secure_formulas_per_cell_override
+    p = Axlsx::Package.new
+    ws = p.workbook.add_worksheet(secure_formulas: true) do |sheet|
+      sheet.add_row ["+DDE attack", "+allowed"], secure_formulas: [true, false]
+    end
+    cells = ws.rows.first.cells
+
+    assert_predicate cells[0], :needs_quote_prefix?
+    refute_predicate cells[1], :needs_quote_prefix?
+  end
+
+  def test_secure_formulas_serializes_quote_prefix_in_styles
+    p, ws, _cells = add_secure_row(["+cmd|'/C powershell'!A0"])
+
+    doc = Nokogiri::XML(ws.to_xml_string)
+    doc.remove_namespaces!
+
+    cell_node = doc.xpath("//c").first
+    style_index = cell_node["s"].to_i
+
+    assert_operator style_index, :>, 0
+
+    styles_doc = Nokogiri::XML(p.workbook.styles.to_xml_string)
+    styles_doc.remove_namespaces!
+    xf_nodes = styles_doc.xpath("//cellXfs/xf")
+
+    assert_equal "1", xf_nodes[style_index]["quotePrefix"]
+  end
+
+  def test_secure_formulas_with_leading_whitespace
+    _p, _ws, cells = add_secure_row([" =IF(1=1,RUN(),0)", "  +cmd|'/C calc'!A0", "\t-SUM(A1)", " @SUM(A1)", " safe text"])
+
+    assert_predicate cells[0], :needs_quote_prefix?
+    assert_predicate cells[1], :needs_quote_prefix?
+    assert_predicate cells[2], :needs_quote_prefix?
+    assert_predicate cells[3], :needs_quote_prefix?
+    refute_predicate cells[4], :needs_quote_prefix?
+  end
+
+  # Data-driven tests for secure_formulas quote prefix behavior
+  SAFE_VALUES = {
+    "negative_numbers" => { values: ["-1", "-2.5", "-1.23e10", "-0.5", "-100", "-99.99", "-0", "-1000000"],
+                            types: Array.new(8, :string) },
+    "bullet_points" => { values: ["- VAT adjustment", "- Discount applied", "- Item one",
+                                  "- Not applicable", "- See attached document", "- "] },
+    "special_chars_in_middle" => { values: ["Name@email.com", "A+B", "2+2=4", "Item - description",
+                                            "C++", "Item = Value", "Hello world", "100"] },
+    "empty_and_nil" => { values: ["", nil] }
+  }.freeze
+
+  DANGEROUS_VALUES = {
+    "dash_prefixed" => ["-SUM(A1)", "-cmd|'/C calc'!A0", "-2+3+cmd|'/C calc'!A0",
+                        "-text", "--double", "-"],
+    "all_prefixes" => ["=cmd|/C calc!A0", "=SUM(A1:A10)", "=1+1", "=",
+                       "+cmd|'/C powershell'!A0", "+SUM(A1)", "++i", "+",
+                       "@SUM(A1)", "@@mention"]
+  }.freeze
+
+  SAFE_VALUES.each do |label, config|
+    define_method(:"test_secure_formulas_safe_#{label}") do
+      p = Axlsx::Package.new
+      ws = p.workbook.add_worksheet(secure_formulas: true) do |sheet|
+        sheet.add_row config[:values], **(config[:types] ? { types: config[:types] } : {})
+      end
+
+      ws.rows.first.cells.each do |cell|
+        refute_predicate cell, :needs_quote_prefix?,
+                         "#{cell.value.inspect} should be safe (#{label})"
+      end
+    end
+  end
+
+  DANGEROUS_VALUES.each do |label, values|
+    define_method(:"test_secure_formulas_dangerous_#{label}") do
+      p = Axlsx::Package.new
+      ws = p.workbook.add_worksheet(secure_formulas: true) do |sheet|
+        sheet.add_row values
+      end
+
+      ws.rows.first.cells.each do |cell|
+        assert_predicate cell, :needs_quote_prefix?,
+                         "#{cell.value.inspect} should be dangerous (#{label})"
+      end
+    end
+  end
+
+  def test_secure_formulas_serializes_no_quote_prefix_on_safe_values
+    _p, ws, _cells = add_secure_row(["-1", "- VAT adjustment", "Hello world", "Name@email.com"],
+                                    types: Array.new(4, :string))
+
+    doc = Nokogiri::XML(ws.to_xml_string)
+    doc.remove_namespaces!
+
+    doc.xpath("//c").each do |cell_node|
+      style_index = (cell_node["s"] || "0").to_i
+
+      assert_equal 0, style_index,
+                   "Cell #{cell_node.at_xpath('.//t')&.text.inspect} should use base style (index 0), got #{style_index}"
+    end
+  end
+
+  def test_secure_formulas_serializes_quote_prefix_on_dangerous_values
+    p, ws, _cells = add_secure_row(["=SUM(A1)", "+cmd|'/C calc'!A0", "-SUM(A1)", "@SUM(A1)"])
+
+    doc = Nokogiri::XML(ws.to_xml_string)
+    doc.remove_namespaces!
+
+    styles_doc = Nokogiri::XML(p.workbook.styles.to_xml_string)
+    styles_doc.remove_namespaces!
+    xf_nodes = styles_doc.xpath("//cellXfs/xf")
+
+    doc.xpath("//c").each do |cell_node|
+      style_index = (cell_node["s"] || "0").to_i
+      xf = xf_nodes[style_index]
+
+      assert_equal "1", xf["quotePrefix"],
+                   "Cell #{cell_node.at_xpath('.//t')&.text.inspect} should have quotePrefix=\"1\", style_index=#{style_index}"
+    end
   end
 end

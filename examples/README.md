@@ -48,6 +48,8 @@ Types:
 * [Stacked bar chart](stacked_bar_chart_example.md)
 
 Customizations:
+* [Axis label interval](chart_axis_label_interval_example.md)
+* [Axis tick marks](axis_tick_marks_example.md)
 * [Chart colors](chart_colors_example.md)
 * [Hide gridlines](hide_gridlines_in_chart_example.md)
 * [Chart series color](chart_series_color_example.md)
@@ -70,6 +72,7 @@ Customizations:
 * [Basic formula](basic_formula_example.md)
 * [Cached formula](cached_formula_example.md)
 * [Escape formula](escape_formula_example.md)
+* [Secure formula](secure_formula_example.md)
 * [Defined name](defined_name_example.md)
 
 ### Media

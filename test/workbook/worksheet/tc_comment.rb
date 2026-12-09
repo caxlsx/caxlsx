@@ -2,7 +2,7 @@
 
 require 'tc_helper'
 
-class TestComment < Test::Unit::TestCase
+class TestComment < Minitest::Test
   def setup
     p = Axlsx::Package.new
     wb = p.workbook
@@ -12,7 +12,7 @@ class TestComment < Test::Unit::TestCase
   end
 
   def test_initailize
-    assert_raise(ArgumentError) { Axlsx::Comment.new }
+    assert_raises(ArgumentError) { Axlsx::Comment.new }
   end
 
   def test_author
@@ -31,7 +31,7 @@ class TestComment < Test::Unit::TestCase
   end
 
   def test_visible
-    refute(@c1.visible)
+    assert_false(@c1.visible)
     assert(@c2.visible)
   end
 
@@ -43,7 +43,7 @@ class TestComment < Test::Unit::TestCase
   def test_vml_shape
     pos = Axlsx.name_to_indices(@c1.ref)
 
-    assert(@c1.vml_shape.is_a?(Axlsx::VmlShape))
+    assert_kind_of(Axlsx::VmlShape, @c1.vml_shape)
     assert_equal(@c1.vml_shape.column, pos[0])
     assert_equal(@c1.vml_shape.row, pos[1])
     assert_equal(@c1.vml_shape.row, pos[1])
