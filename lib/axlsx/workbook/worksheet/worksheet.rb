@@ -239,7 +239,7 @@ module Axlsx
     #      ws = wb.add_worksheet :page_setup => {:fit_to_width => 2, :orientation => :landscape}
     #
     #      # use the set method of the page_setup object
-    #      ws.page_setup.set(:paper_width => "297mm", :paper_height => "210mm")
+    #      ws.page_setup.set(:paper_width => "210mm", :paper_height => "297mm")
     #
     #      # setup page in a block
     #      ws.page_setup do |page|
