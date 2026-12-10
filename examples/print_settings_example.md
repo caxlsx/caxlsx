@@ -1,6 +1,6 @@
 ## Description
 
-You could change the page settings for printing.
+This example prints a worksheet on A4 paper in landscape orientation. Supply the paper dimensions in portrait order before applying the orientation.
 
 ## Code
 
@@ -22,8 +22,8 @@ margins = {
 setup = {
   fit_to_width: 1,
   orientation: :landscape,
-  paper_width: '297mm',
-  paper_height: '210mm'
+  paper_width: '210mm',
+  paper_height: '297mm'
 }
 
 options = {
