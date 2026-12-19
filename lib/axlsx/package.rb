@@ -26,7 +26,10 @@ module Axlsx
       @core, @app = Core.new, App.new
       @core.creator = options[:author] || @core.creator
       @core.created = options[:created_at]
-      parse_options options
+      # Apply best fit after any workbook supplied by the caller.
+      best_fit, remaining = options.partition { |key, _| key.to_s == 'use_best_fit' }
+      parse_options remaining
+      parse_options best_fit
       yield self if block_given?
     end
 
