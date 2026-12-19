@@ -250,6 +250,7 @@ module Axlsx
       @pivot_tables = SimpleTypedList.new PivotTable
       @comments = SimpleTypedList.new Comments
       @use_autowidth = true
+      @use_best_fit = true
       @bold_font_multiplier = BOLD_FONT_MULTIPLIER
       @font_scale_divisor = FONT_SCALE_DIVISOR
 
@@ -319,6 +320,16 @@ module Axlsx
     def use_autowidth=(v = true)
       Axlsx.validate_boolean v
       @use_autowidth = v
+    end
+
+    # Whether to mark columns with widths as best fit when writing the workbook.
+    # This does not change how column widths are calculated.
+    # @return [Boolean]
+    attr_reader :use_best_fit
+
+    def use_best_fit=(value)
+      Axlsx.validate_boolean(value)
+      @use_best_fit = %w[true 1].include?(value.to_s)
     end
 
     # Font size of bold fonts is multiplied with this

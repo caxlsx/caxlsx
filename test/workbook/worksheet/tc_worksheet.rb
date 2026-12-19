@@ -129,6 +129,35 @@ class TestWorksheet < Minitest::Test
     assert_nil(@ws.column_info[0].width)
   end
 
+  def test_use_best_fit
+    @ws.add_row ['auto', 'fixed', 'ignored'], widths: [:auto, 12, :ignore]
+    original = @ws.column_info.to_xml_string
+
+    assert_equal 2, original.scan('bestFit="1"').size
+
+    @p.use_best_fit = false
+    columns = Nokogiri::XML(@ws.column_info.to_xml_string).xpath('//col')
+
+    assert_equal(%w[0 0 0], columns.map { |col| col['bestFit'] })
+    assert_equal(%w[1 1 0], columns.map { |col| col['customWidth'] })
+    assert_equal '12', columns[1]['width']
+
+    @wb.use_best_fit = true
+
+    assert_equal original, @ws.column_info.to_xml_string
+  end
+
+  def test_use_best_fit_without_autowidth
+    @wb.use_autowidth = false
+    @ws.add_row ['fixed'], widths: [12]
+
+    assert_includes @ws.column_info.to_xml_string, 'bestFit="1"'
+    @wb.use_best_fit = false
+
+    assert_includes @ws.column_info.to_xml_string, 'bestFit="0"'
+    assert_raises(ArgumentError) { @wb.use_best_fit = :invalid }
+  end
+
   def test_initialization_options
     page_margins = { left: 2, right: 2, bottom: 2, top: 2, header: 2, footer: 2 }
     page_setup = { fit_to_height: 1, fit_to_width: 1, orientation: :landscape, paper_width: "210mm", paper_height: "297mm", scale: 80 }

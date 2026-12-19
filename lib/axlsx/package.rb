@@ -37,6 +37,11 @@ module Axlsx
       workbook.use_autowidth = v
     end
 
+    # @see Workbook#use_best_fit
+    def use_best_fit=(value)
+      workbook.use_best_fit = value
+    end
+
     # Shortcut to determine if the workbook is configured to use shared strings
     # @see Workbook#use_shared_strings
     def use_shared_strings
