@@ -182,7 +182,7 @@ module Axlsx
   # @return [String]
   def self.sanitize(str)
     if str.frozen?
-      str.delete(CONTROL_CHARS)
+      str.count(CONTROL_CHARS) == 0 ? str : str.delete(CONTROL_CHARS)
     else
       str.delete!(CONTROL_CHARS)
       str

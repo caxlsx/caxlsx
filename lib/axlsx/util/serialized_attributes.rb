@@ -63,9 +63,10 @@ module Axlsx
     def serialized_attributes(str = +'', additional_attributes = {}, camelize_value = true)
       camel_xml_attributes = self.class.camel_xml_attributes
       ivar_xml_attributes = self.class.ivar_xml_attributes
+      has_additional = additional_attributes && !additional_attributes.empty?
 
       self.class.xml_attributes.each_with_index do |attr, index|
-        next if additional_attributes.key?(attr)
+        next if has_additional && additional_attributes.key?(attr)
         next unless instance_variable_defined?(ivar_xml_attributes[index])
 
         value = instance_variable_get(ivar_xml_attributes[index])
@@ -77,13 +78,15 @@ module Axlsx
         str << camel_xml_attributes[index] << '="' << value.to_s << '" '
       end
 
-      additional_attributes.each do |attr, value|
-        next if value.nil?
+      if has_additional
+        additional_attributes.each do |attr, value|
+          next if value.nil?
 
-        value = Axlsx.booleanize(value)
-        value = Axlsx.camel(value, false) if camelize_value
+          value = Axlsx.booleanize(value)
+          value = Axlsx.camel(value, false) if camelize_value
 
-        str << Axlsx.camel(attr, false) << '="' << value.to_s << '" '
+          str << Axlsx.camel(attr, false) << '="' << value.to_s << '" '
+        end
       end
 
       str

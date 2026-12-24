@@ -60,7 +60,13 @@ module Axlsx
       end
 
       v_class = v.is_a?(Class) ? v : v.class
-      return if Array(types).any? { |t| v_class <= t }
+      if types.is_a?(Class)
+        return if v_class <= types
+      elsif types.is_a?(Array)
+        return if types.any? { |t| v_class <= t }
+      elsif Array(types).any? { |t| v_class <= t }
+        return
+      end
 
       raise ArgumentError, format(ERR_TYPE, v.inspect, name, types.inspect)
     end
