@@ -497,7 +497,8 @@ module Axlsx
 
     # Creates a defined name in the workbook for this cell.
     def name=(label)
-      row.worksheet.workbook.add_defined_name "#{row.worksheet.name}!#{r_abs}", name: label
+      sheet_name = row.worksheet.name.gsub('&apos;', "''")
+      row.worksheet.workbook.add_defined_name "'#{sheet_name}'!#{r_abs}", name: label
       @name = label
     end
 
