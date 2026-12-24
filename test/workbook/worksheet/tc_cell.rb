@@ -752,4 +752,22 @@ class TestCell < Minitest::Test
                    "Cell #{cell_node.at_xpath('.//t')&.text.inspect} should have quotePrefix=\"1\", style_index=#{style_index}"
     end
   end
+
+  def test_cell_type_from_value_edge_cases
+    assert_equal :string, @c.send(:cell_type_from_value, nil)
+    assert_equal :string, @c.send(:cell_type_from_value, '')
+    assert_equal :string, @c.send(:cell_type_from_value, Float::INFINITY)
+    assert_equal :string, @c.send(:cell_type_from_value, -Float::INFINITY)
+    assert_equal :string, @c.send(:cell_type_from_value, Float::NAN)
+    assert_equal :string, @c.send(:cell_type_from_value, 1e-308)
+    assert_equal :float, @c.send(:cell_type_from_value, 1e-307)
+    assert_equal :float, @c.send(:cell_type_from_value, 0.0)
+    assert_equal :float, @c.send(:cell_type_from_value, -0.0)
+    assert_equal :float, @c.send(:cell_type_from_value, '.5')
+    assert_equal :integer, @c.send(:cell_type_from_value, '+42')
+    assert_equal :integer, @c.send(:cell_type_from_value, '-42')
+    assert_equal :iso_8601, @c.send(:cell_type_from_value, '2026-12-24T12:00:00')
+    assert_equal :string, @c.send(:cell_type_from_value, ',123')
+    assert_equal :string, @c.send(:cell_type_from_value, '/123')
+  end
 end

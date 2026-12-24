@@ -95,9 +95,14 @@ module Axlsx
       end
     end
 
+    # Pre-frozen strings for common style indices
+    STYLE_STRINGS = (0...64).map { |i| i.to_s.freeze }.freeze
+    private_constant :STYLE_STRINGS
+
     # Internal
     def style_str
-      effective_style_index.to_s
+      idx = effective_style_index
+      STYLE_STRINGS[idx] || idx.to_s
     end
 
     attr_accessor :raw_style
@@ -583,17 +588,41 @@ module Axlsx
     #   5. Anything that does not meet either of the above is determined to be :string.
     # @return [Symbol] The determined type
     def cell_type_from_value(v)
-      if v.is_a?(Date)
-        :date
-      elsif v.is_a?(Time)
-        :time
-      elsif v.is_a?(TrueClass) || v.is_a?(FalseClass)
-        :boolean
-      elsif v.is_a? RichText
-        :richtext
-      elsif v.is_a?(Integer)
+      case v
+      when nil
+        :string
+      when Integer
         :integer
-      elsif !(string = v.to_s).ascii_only?
+      when Float
+        if !v.finite?
+          :string
+        elsif v == 0.0 || v.abs >= 1e-307
+          :float
+        else
+          cell_type_from_string(v, v.to_s)
+        end
+      when String
+        b = v.getbyte(0)
+        if b.nil? || b > 57 || b < 43 || b == 44 || b == 47
+          :string
+        else
+          cell_type_from_string(v, v)
+        end
+      when TrueClass, FalseClass
+        :boolean
+      when Date
+        :date
+      when Time
+        :time
+      when RichText
+        :richtext
+      else
+        cell_type_from_string(v, v.to_s)
+      end
+    end
+
+    def cell_type_from_string(v, string)
+      if !string.ascii_only?
         # Matching the US-ASCII regexps below against non-ASCII text recompiles them for each change of encoding
         :string
       elsif v.respond_to?(:to_i) && Axlsx::NUMERIC_REGEX.match?(string)

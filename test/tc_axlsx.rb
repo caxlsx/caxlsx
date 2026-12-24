@@ -147,6 +147,14 @@ class TestAxlsx < Minitest::Test
     assert_same(sanitized_str, legit_str, 'should preserve object')
   end
 
+  def test_sanitize_frozen_no_sanitize
+    legit_str = 'legit'
+    sanitized_str = Axlsx.sanitize(legit_str)
+
+    assert_equal(sanitized_str, legit_str, 'should preserve value')
+    assert_same(sanitized_str, legit_str, 'should preserve object')
+  end
+
   class InstanceValuesSubject
     def initialize(args = {})
       args.each do |key, v|

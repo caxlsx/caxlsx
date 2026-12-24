@@ -89,9 +89,11 @@ module Axlsx
     # @param [String] str The string this rows xml will be appended to.
     # @return [String]
     def to_xml_string(r_index, str = +'')
-      serialized_tag('row', str, r: Axlsx.row_ref(r_index)) do
-        each_with_index { |cell, c_index| cell.to_xml_string(r_index, c_index, str) }
-      end
+      str << '<row '
+      serialized_attributes(str, nil)
+      str << 'r="' << Axlsx.row_ref(r_index) << '" >'
+      each_with_index { |cell, c_index| cell.to_xml_string(r_index, c_index, str) }
+      str << '</row>'
     end
 
     # Adds a single cell to the row based on the data provided and updates the worksheet's autofit data.
@@ -171,15 +173,23 @@ module Axlsx
     def array_to_cells(values, options = {})
       DataTypeValidator.validate :array_to_cells, Array, values
       types, style, formula_values, escape_formulas, secure_formulas, offset = options.delete(:types), options.delete(:style), options.delete(:formula_values), options.delete(:escape_formulas), options.delete(:secure_formulas), options.delete(:offset)
-      offset.to_i.times { |index| self[index] = Cell.new(self) } if offset
-      values.each_with_index do |value, index|
-        options[:style] = (style.is_a?(Array) ? style[index] : style) || worksheet.column_info[index]&.style
-        options[:type] = types.is_a?(Array) ? types[index] : types if types
-        options[:escape_formulas] = escape_formulas.is_a?(Array) ? escape_formulas[index] : escape_formulas unless escape_formulas.nil?
-        options[:secure_formulas] = secure_formulas.is_a?(Array) ? secure_formulas[index] : secure_formulas unless secure_formulas.nil?
-        options[:formula_value] = formula_values[index] if formula_values.is_a?(Array)
+      offset_i = offset.to_i
+      offset_i.times { |index| self[index] = Cell.new(self) } if offset
+      col_info = worksheet.column_info
+      style_is_array = style.is_a?(Array)
+      types_is_array = types.is_a?(Array)
+      escape_is_array = escape_formulas.is_a?(Array)
+      secure_is_array = secure_formulas.is_a?(Array)
+      formula_is_array = formula_values.is_a?(Array)
 
-        self[index + offset.to_i] = Cell.new(self, value, options)
+      values.each_with_index do |value, index|
+        options[:style] = (style_is_array ? style[index] : style) || col_info[index]&.style
+        options[:type] = types_is_array ? types[index] : types if types
+        options[:escape_formulas] = escape_is_array ? escape_formulas[index] : escape_formulas unless escape_formulas.nil?
+        options[:secure_formulas] = secure_is_array ? secure_formulas[index] : secure_formulas unless secure_formulas.nil?
+        options[:formula_value] = formula_values[index] if formula_is_array
+
+        self[index + offset_i] = Cell.new(self, value, options)
       end
     end
   end
