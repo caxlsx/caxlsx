@@ -37,6 +37,18 @@ class TestDateTimeConverter < Minitest::Test
     end
   end
 
+  def test_date_to_serial_keeps_the_local_time_of_a_date_time
+    Axlsx::Workbook.date1904 = false
+    {
+      "2006-02-01T12:00:00+05:30" => 38_749.5,
+      "2006-02-01T23:00:00-08:00" => 38_749.9583333
+    }.each do |time_string, expected|
+      serial = Axlsx::DateTimeConverter.date_to_serial DateTime.parse(time_string)
+
+      assert_in_delta expected, serial, @margin_of_error
+    end
+  end
+
   def test_time_to_serial_1900
     Axlsx::Workbook.date1904 = false
     { # examples taken straight from the spec
