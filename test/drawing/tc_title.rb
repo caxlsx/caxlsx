@@ -24,6 +24,13 @@ class TestTitle < Minitest::Test
     assert_equal "90", title.text_size
   end
 
+  def test_initialize_with_cell
+    title = Axlsx::Title.new @row.cells.first
+
+    assert_equal(@row.cells.first, title.cell)
+    assert_equal("one", title.text)
+  end
+
   def test_text
     assert_raises(ArgumentError, "text must be a string") { @title.text = 123 }
     @title.cell = @row.cells.first
