@@ -18,7 +18,11 @@ module Axlsx
       return if empty?
 
       str << '<cols>'
-      each { |item| item.to_xml_string(str) }
+      if @worksheet.workbook.use_best_fit
+        each { |item| item.to_xml_string(str) }
+      else
+        each { |item| item.to_xml_string(str, use_best_fit: false) }
+      end
       str << '</cols>'
     end
   end
