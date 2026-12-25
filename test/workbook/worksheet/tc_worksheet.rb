@@ -315,6 +315,19 @@ class TestWorksheet < Minitest::Test
     end
   end
 
+  def test_row_style_with_rows_of_different_length
+    @ws.add_row [1, 2, 3, 4]
+    @ws.add_row [1, 2]
+    @ws.add_row [1]
+    @ws.row_style 1, 1
+    @ws.row_style 0..2, 2, col_offset: 1
+    @ws.row_style 4..5, 3
+
+    assert_equal([0, 2, 2, 2], @ws.rows[0].map(&:style))
+    assert_equal([1, 2], @ws.rows[1].map(&:style))
+    assert_equal([0], @ws.rows[2].map(&:style))
+  end
+
   # def test_to_xml_string_fit_to_page
   #  @ws.page_setup.fit_to_width = 1
   #  doc = Nokogiri::XML(@ws.to_xml_string)
