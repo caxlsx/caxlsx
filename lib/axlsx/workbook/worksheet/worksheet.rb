@@ -600,7 +600,8 @@ module Axlsx
     # @see README.md for an example
     def row_style(index, style, options = {})
       offset = options.delete(:col_offset) || 0
-      cells = cols[(offset..-1)].map { |column| column[index] }.flatten.compact
+      rows = index.is_a?(Range) ? @rows[index].to_a : [@rows[index]]
+      cells = rows.compact.flat_map { |row| row[(offset..-1)] || [] }
       cells.each { |cell| cell.style = style }
     end
 
