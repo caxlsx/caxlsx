@@ -415,6 +415,11 @@ module Axlsx
   # The regular expression used to remove control characters from worksheets
   CONTROL_CHARS = pattern.freeze
 
+  # The characters to remove from UTF-8 text: the control characters, U+FFFE, and U+FFFF.
+  # CONTROL_CHARS stays ASCII-only because String#delete raises when it mixes non-ASCII text of two encodings.
+  # @see https://www.w3.org/TR/xml/#charsets
+  UTF_8_FORBIDDEN_CHARS = [CONTROL_CHARS, "\uFFFE\uFFFF"].join.freeze
+
   # ISO 8601 date recognition
   ISO_8601_REGEX = /\A(-?(?:[1-9][0-9]*)?[0-9]{4})-(1[0-2]|0[1-9])-(3[0-1]|0[1-9]|[1-2][0-9])T(2[0-3]|[0-1][0-9]):([0-5][0-9]):([0-5][0-9])(\.[0-9]+)?\Z/.freeze
 
