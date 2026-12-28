@@ -1,6 +1,7 @@
 CHANGELOG
 ---------
 - **Unreleased**
+  - Write a `DateTime` with an offset using its own time instead of UTC when ActiveSupport is not loaded
   - Fix chart series titles: a title given as a cell keeps its cell reference, and a title given as a string is written as literal text instead of an empty reference. Solves [Issue #532](https://github.com/caxlsx/caxlsx/issues/532)
   - [PR #553](https://github.com/caxlsx/caxlsx/pull/553) Drop the archived `htmlentities` dependency and deprecate `Axlsx.coder`, XML-escape sheet names and links with the same rules in a few lines
   - Avoid string conversion and regular expression matching when inferring native Integer cell types.

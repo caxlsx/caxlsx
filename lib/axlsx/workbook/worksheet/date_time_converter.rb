@@ -10,7 +10,7 @@ module Axlsx
     # @return [Numeric]
     def self.date_to_serial(date)
       epoch = Axlsx::Workbook.date1904 ? Date.new(1904) : Date.new(1899, 12, 30)
-      offset_date = date.respond_to?(:utc_offset) ? date + date.utc_offset.seconds : date
+      offset_date = date.is_a?(DateTime) ? date + date.offset : date
       (offset_date - epoch).to_f
     end
 
