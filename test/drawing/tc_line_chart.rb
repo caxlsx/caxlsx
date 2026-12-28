@@ -32,4 +32,13 @@ class TestLineChart < Minitest::Test
 
     assert_empty(errors)
   end
+
+  def test_to_xml_with_colored_series
+    @chart.add_series data: [1, 2], labels: %w[a b], color: "FF0000"
+    schema = Nokogiri::XML::Schema(File.open(Axlsx::DRAWING_XSD))
+    doc = Nokogiri::XML(@chart.to_xml_string)
+    errors = schema.validate(doc)
+
+    assert_empty(errors)
+  end
 end

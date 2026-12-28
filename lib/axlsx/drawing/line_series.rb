@@ -81,8 +81,8 @@ module Axlsx
           str << '<a:solidFill>'
           str << '<a:srgbClr val="' << color << '"/>'
           str << '</a:solidFill>'
-          str << '</a:ln>'
           str << '<a:round/>'
+          str << '</a:ln>'
           str << '</c:spPr>'
         end
 
