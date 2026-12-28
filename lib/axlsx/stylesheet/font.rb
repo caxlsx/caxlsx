@@ -7,6 +7,10 @@ module Axlsx
   class Font
     include Axlsx::OptionsParser
 
+    # Excel expects font properties in this order, independent of how they were set.
+    # See MS-OI29500, Part 1, section 18.8.22.
+    CHILD_ELEMENTS = [:b, :i, :strike, :condense, :extend, :outline, :shadow, :u, :sz, :color, :name, :family, :charset].freeze
+
     # Creates a new Font
     # @option options [String] name
     # @option options [Integer] charset
@@ -196,8 +200,15 @@ module Axlsx
     # @return [String]
     def to_xml_string(str = +'')
       str << '<font>'
-      Axlsx.instance_values_for(self).each do |k, v|
-        v.is_a?(Color) ? v.to_xml_string(str) : (str << '<' << k.to_s << ' val="' << Axlsx.booleanize(v).to_s << '"/>')
+      CHILD_ELEMENTS.each do |key|
+        value = public_send(key)
+        next if value.nil?
+
+        if value.is_a?(Color)
+          value.to_xml_string(str)
+        else
+          str << '<' << key.to_s << ' val="' << Axlsx.booleanize(value).to_s << '"/>'
+        end
       end
       str << '</font>'
     end

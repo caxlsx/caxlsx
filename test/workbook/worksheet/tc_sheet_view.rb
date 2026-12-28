@@ -201,8 +201,27 @@ class TestSheetView < Minitest::Test
     assert_equal(1, doc.xpath("//sheetView[@tabSelected=0][@showWhiteSpace=0][@showOutlineSymbols=1][@showFormulas=0]
         [@rightToLeft=0][@windowProtection=0][@showZeros=1][@showRuler=1]
         [@showRowColHeaders=1][@showGridLines=1][@defaultGridColor=1]
-        [@zoomScale='100'][@workbookViewId='0'][@zoomScaleSheetLayoutView='0'][@zoomScalePageLayoutView='0']
-        [@zoomScaleNormal='0'][@view='pageBreakPreview']").size)
+        [@zoomScale='100'][@workbookViewId='0'][@view='pageBreakPreview']
+        [not(@zoomScaleSheetLayoutView)][not(@zoomScalePageLayoutView)][not(@zoomScaleNormal)]").size)
+  end
+
+  def test_automatic_zoom_is_omitted_without_changing_other_scales
+    view = Axlsx::SheetView.new(zoom_scale: 125, zoom_scale_normal: 10, zoom_scale_page_layout_view: 85, zoom_scale_sheet_layout_view: 400)
+    node = Nokogiri::XML(view.to_xml_string).at_xpath('//sheetView')
+
+    assert_equal('125', node['zoomScale'])
+    assert_equal('10', node['zoomScaleNormal'])
+    assert_equal('85', node['zoomScalePageLayoutView'])
+    assert_equal('400', node['zoomScaleSheetLayoutView'])
+
+    view.zoom_scale = 0
+    view.zoom_scale_page_layout_view = 0
+    node = Nokogiri::XML(view.to_xml_string).at_xpath('//sheetView')
+
+    assert_nil(node['zoomScale'])
+    assert_nil(node['zoomScalePageLayoutView'])
+    assert_equal('10', node['zoomScaleNormal'])
+    assert_equal('400', node['zoomScaleSheetLayoutView'])
   end
 
   def test_add_selection
