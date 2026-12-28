@@ -20,14 +20,17 @@ module Axlsx
     attr_reader :color
 
     # show markers on values
+    # @note Area series have no markers in OOXML, so this is not written to the file
     # @return [Boolean]
     attr_reader :show_marker
 
     # custom marker symbol
+    # @note Area series have no markers in OOXML, so this is not written to the file
     # @return [String]
     attr_reader :marker_symbol
 
     # line smoothing on values
+    # @note Area series can not be smoothed in OOXML, so this is not written to the file
     # @return [Boolean]
     attr_reader :smooth
 
@@ -81,20 +84,13 @@ module Axlsx
           str << '<a:solidFill>'
           str << '<a:srgbClr val="' << color << '"/>'
           str << '</a:solidFill>'
-          str << '</a:ln>'
           str << '<a:round/>'
+          str << '</a:ln>'
           str << '</c:spPr>'
-        end
-
-        if !@show_marker
-          str << '<c:marker><c:symbol val="none"/></c:marker>'
-        elsif @marker_symbol != :default
-          str << '<c:marker><c:symbol val="' << @marker_symbol.to_s << '"/></c:marker>'
         end
 
         @labels.to_xml_string(str) unless @labels.nil?
         @data.to_xml_string(str) unless @data.nil?
-        str << '<c:smooth val="' << (smooth ? '1' : '0') << '"/>'
       end
     end
 

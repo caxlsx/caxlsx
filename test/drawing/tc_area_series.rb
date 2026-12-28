@@ -48,18 +48,18 @@ class TestAreaSeries < Minitest::Test
     doc = Nokogiri::XML(wrap_with_namespaces(@series))
 
     assert(doc.xpath("//srgbClr[@val='#{@series.color}']"))
-    assert_equal(0, xpath_with_namespaces(doc, "//c:marker").size)
-    assert(doc.xpath("//smooth"))
+  end
 
+  def test_to_xml_string_has_no_marker_or_smooth
+    # CT_AreaSer does not allow c:marker or c:smooth
     @series.marker_symbol = :diamond
-    doc = Nokogiri::XML(wrap_with_namespaces(@series))
+    [true, false].each do |show_marker|
+      @series.show_marker = show_marker
+      doc = Nokogiri::XML(wrap_with_namespaces(@series))
 
-    assert_equal(1, xpath_with_namespaces(doc, "//c:marker/c:symbol[@val='diamond']").size)
-
-    @series.show_marker = false
-    doc = Nokogiri::XML(wrap_with_namespaces(@series))
-
-    assert_equal(1, xpath_with_namespaces(doc, "//c:marker/c:symbol[@val='none']").size)
+      assert_equal(0, xpath_with_namespaces(doc, "//c:marker").size)
+      assert_equal(0, xpath_with_namespaces(doc, "//c:smooth").size)
+    end
   end
 
   def wrap_with_namespaces(series)
