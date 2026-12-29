@@ -22,6 +22,12 @@ class TestWorksheet < Minitest::Test
     assert_equal('&lt;foo&gt; &amp; &lt;bar&gt;', @ws.name)
   end
 
+  def test_quoted_name
+    @ws.name = "Bob's R&D"
+
+    assert_equal("'Bob''s R&amp;D'", @ws.quoted_name)
+  end
+
   def test_name_exception_on_invalid_character
     assert_raises(ArgumentError) { @ws.name = 'foo:bar' }
     assert_raises(ArgumentError) { @ws.name = 'foo[bar' }
@@ -331,6 +337,19 @@ class TestWorksheet < Minitest::Test
         assert_equal(1, c.style)
       end
     end
+  end
+
+  def test_row_style_with_rows_of_different_length
+    @ws.add_row [1, 2, 3, 4]
+    @ws.add_row [1, 2]
+    @ws.add_row [1]
+    @ws.row_style 1, 1
+    @ws.row_style 0..2, 2, col_offset: 1
+    @ws.row_style 4..5, 3
+
+    assert_equal([0, 2, 2, 2], @ws.rows[0].map(&:style))
+    assert_equal([1, 2], @ws.rows[1].map(&:style))
+    assert_equal([0], @ws.rows[2].map(&:style))
   end
 
   # def test_to_xml_string_fit_to_page

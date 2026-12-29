@@ -147,6 +147,17 @@ class TestAxlsx < Minitest::Test
     assert_same(sanitized_str, legit_str, 'should preserve object')
   end
 
+  def test_sanitize_strips_ufffe_and_uffff
+    assert_equal('héllo', Axlsx.sanitize("h\uFFFEé\uFFFFllo\x08"))
+    assert_equal('héllo', Axlsx.sanitize(+"h\uFFFEé\uFFFFllo\x08"))
+  end
+
+  def test_sanitize_non_ascii_text_in_other_encodings
+    [Encoding::ISO_8859_1, Encoding::BINARY].each do |encoding|
+      assert_equal((+"caf\xE9").force_encoding(encoding), Axlsx.sanitize((+"caf\xE9\x08").force_encoding(encoding)))
+    end
+  end
+
   class InstanceValuesSubject
     def initialize(args = {})
       args.each do |key, v|
