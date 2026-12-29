@@ -210,13 +210,19 @@ module Axlsx
       @zoom_scale_sheet_layout_view = v
     end
 
-    # Serializes the data validation
+    # Serializes the sheet view, omitting zero zoom values to use the schema defaults.
     # @param [String] str
     # @return [String]
     def to_xml_string(str = +'')
       str << '<sheetViews>'
       str << '<sheetView '
-      serialized_attributes str
+      # The Open XML SDK rejects explicit zeros. A nil override skips just that attribute.
+      automatic_zooms = {}
+      automatic_zooms[:zoom_scale] = nil if @zoom_scale == 0
+      automatic_zooms[:zoom_scale_normal] = nil if @zoom_scale_normal == 0
+      automatic_zooms[:zoom_scale_page_layout_view] = nil if @zoom_scale_page_layout_view == 0
+      automatic_zooms[:zoom_scale_sheet_layout_view] = nil if @zoom_scale_sheet_layout_view == 0
+      serialized_attributes(str, automatic_zooms)
       str << '>'
       @pane.to_xml_string(str) if @pane
       @selections.each_value do |selection|

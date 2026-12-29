@@ -115,6 +115,25 @@ class TestFont < Minitest::Test
     assert(@item.extend)
   end
 
+  def test_unset_font_elements_are_omitted
+    font = Axlsx::Font.new(name: 'Arial', sz: 11, family: 1)
+    doc = Nokogiri::XML(font.to_xml_string)
+
+    assert_equal(%w[sz name family], doc.root.element_children.map(&:name))
+  end
+
+  def test_font_elements_are_written_in_excel_order
+    font = Axlsx::Font.new(name: 'Arial', sz: 16, family: 1, charset: 0, u: :double, i: true, b: false,
+                           shadow: true, outline: false, extend: true, condense: true, strike: true,
+                           color: Axlsx::Color.new(rgb: '123456'))
+    doc = Nokogiri::XML(font.to_xml_string)
+
+    assert_equal(%w[b i strike condense extend outline shadow u sz color name family charset], doc.root.element_children.map(&:name))
+    assert_equal('0', doc.at_xpath('/font/b')['val'])
+    assert_equal('16', doc.at_xpath('/font/sz')['val'])
+    assert_equal('FF123456', doc.at_xpath('/font/color')['rgb'])
+  end
+
   # def color=(v) DataTypeValidator.validate "Font.color", Color, v; @color=v end
   def test_color
     assert_raises(ArgumentError) { @item.color = -7 }
