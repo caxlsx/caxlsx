@@ -61,6 +61,14 @@ class TestCell < Minitest::Test
     assert_equal('foo', @ws.workbook.defined_names.last.name)
   end
 
+  def test_name_quotes_sheet_name
+    ws = @ws.workbook.add_worksheet name: "Bob's R&D 2024"
+    ws.add_row [1, 2]
+    ws.rows.first.cells.last.name = 'foo'
+
+    assert_equal("'Bob''s R&amp;D 2024'!$B$1", @ws.workbook.defined_names.last.formula)
+  end
+
   def test_autowidth
     style = @c.row.worksheet.workbook.styles.add_style({ alignment: { horizontal: :center, vertical: :center, wrap_text: true } })
     @c.style = style

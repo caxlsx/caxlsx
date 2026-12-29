@@ -62,8 +62,7 @@ module Axlsx
     first_cell, last_cell = cells.minmax_by(&:pos)
     reference = "#{first_cell.reference(absolute)}:#{last_cell.reference(absolute)}"
     if absolute
-      escaped_name = first_cell.row.worksheet.name.gsub '&apos;', "''"
-      "'#{escaped_name}'!#{reference}"
+      "#{first_cell.row.worksheet.quoted_name}!#{reference}"
     else
       reference
     end
@@ -80,7 +79,7 @@ module Axlsx
   XML_ESCAPES = { '<' => '&lt;', '>' => '&gt;', "'" => '&apos;', '"' => '&quot;', '&' => '&amp;' }.freeze
 
   # XML-escapes the provided string after converting it to UTF-8, as HTMLEntities#encode did.
-  # Single quotes become &apos;, which cell_range relies on to quote sheet names.
+  # Single quotes become &apos;, which Worksheet#quoted_name relies on to quote sheet names.
   # @param [String] value The string to escape
   # @return [String]
   def self.escape_xml(value)

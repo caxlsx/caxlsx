@@ -47,6 +47,15 @@ module Axlsx
       @name ||= "Sheet#{index + 1}"
     end
 
+    # The sheet name quoted for use in a reference, such as +'My Sheet'!A1+.
+    # Like {#name}, the result is XML-escaped, so it can go straight into a formula.
+    # @example
+    #   sheet.add_row ["=#{other_sheet.quoted_name}!A1"]
+    # @return [String]
+    def quoted_name
+      "'#{name.gsub('&apos;', "''")}'"
+    end
+
     # Whether to treat values starting with an equals sign as formulas or as literal strings.
     # Allowing user-generated data to be interpreted as formulas is a security risk.
     # See https://www.owasp.org/index.php/CSV_Injection for details.
