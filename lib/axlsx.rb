@@ -177,14 +177,16 @@ module Axlsx
   end
 
   # returns the provided string with all invalid control characters
-  # removed.
+  # removed. U+FFFE and U+FFFF are also removed from a UTF-8 string.
   # @param [String] str The string to process
   # @return [String]
   def self.sanitize(str)
+    forbidden_chars = str.encoding == Encoding::UTF_8 ? UTF_8_FORBIDDEN_CHARS : CONTROL_CHARS
+
     if str.frozen?
-      str.delete(CONTROL_CHARS)
+      str.delete(forbidden_chars)
     else
-      str.delete!(CONTROL_CHARS)
+      str.delete!(forbidden_chars)
       str
     end
   end
