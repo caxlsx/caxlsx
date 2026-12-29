@@ -185,6 +185,24 @@ class TestWorksheet < Minitest::Test
     assert_equal("A1:C2", @ws.dimension.sqref)
   end
 
+  def test_dimension_includes_the_widest_row
+    @ws.add_row [1]
+    @ws.add_row [2, 3, 4]
+    @ws.add_row [5]
+    doc = Nokogiri::XML(@ws.to_xml_string)
+
+    assert_equal "A1:C3", doc.at_xpath('//xmlns:dimension')['ref']
+  end
+
+  def test_dimension_with_trailing_empty_rows
+    @ws.add_row [1, 2]
+    @ws.add_row
+    @ws.add_row [3]
+    @ws.add_row
+
+    assert_equal "A1:B3", @ws.dimension.sqref
+  end
+
   def test_dimension_with_empty_row
     @ws.add_row
 
