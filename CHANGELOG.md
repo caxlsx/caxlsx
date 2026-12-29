@@ -1,6 +1,8 @@
 CHANGELOG
 ---------
 - **Unreleased**
+  - Strip U+FFFE and U+FFFF from UTF-8 cell values. XML 1.0 forbids both characters, and a cell that held one made a workbook with invalid XML.
+  - Fix `Worksheet#row_style` for rows with fewer cells than the longest row, which were left without the style, and speed it up for sheets with many rows
   - Write font properties in Excel order and omit zero worksheet zoom settings to avoid Open XML validation errors ([Issue #436](https://github.com/caxlsx/caxlsx/issues/436))
   - Write a `DateTime` with an offset using its own time instead of UTC when ActiveSupport is not loaded
   - Fix chart series titles: a title given as a cell keeps its cell reference, and a title given as a string is written as literal text instead of an empty reference. Solves [Issue #532](https://github.com/caxlsx/caxlsx/issues/532)
@@ -9,6 +11,8 @@ CHANGELOG
   - Add `secure_formulas` option to apply OOXML `quotePrefix` to cells with formula-like prefixes (`=`, `+`, `-`, `@`), preventing re-evaluation on user interaction. Solves [Issue #529](https://github.com/caxlsx/caxlsx/issues/529)
   - [PR #552](https://github.com/caxlsx/caxlsx/pull/552) Speed up type inference of cells holding non-ASCII text
   - Speed up `Cell#autowidth` by looking up the cell style once per cell
+  - Add `Worksheet#quoted_name` for building references to a sheet
+  - Quote the sheet name in the defined name created by `Cell#name=`, so naming a cell on a sheet called e.g. `My Sheet` no longer writes an invalid reference
 
 - **June.09.26**: 4.5.0
   - [PR #527](https://github.com/caxlsx/caxlsx/pull/527) Fix PivotTable countNums subtotal label never applied. Solves [Issue #526](https://github.com/caxlsx/caxlsx/issues/526)

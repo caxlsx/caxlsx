@@ -62,8 +62,7 @@ module Axlsx
     first_cell, last_cell = cells.minmax_by(&:pos)
     reference = "#{first_cell.reference(absolute)}:#{last_cell.reference(absolute)}"
     if absolute
-      escaped_name = first_cell.row.worksheet.name.gsub '&apos;', "''"
-      "'#{escaped_name}'!#{reference}"
+      "#{first_cell.row.worksheet.quoted_name}!#{reference}"
     else
       reference
     end
@@ -80,7 +79,7 @@ module Axlsx
   XML_ESCAPES = { '<' => '&lt;', '>' => '&gt;', "'" => '&apos;', '"' => '&quot;', '&' => '&amp;' }.freeze
 
   # XML-escapes the provided string after converting it to UTF-8, as HTMLEntities#encode did.
-  # Single quotes become &apos;, which cell_range relies on to quote sheet names.
+  # Single quotes become &apos;, which Worksheet#quoted_name relies on to quote sheet names.
   # @param [String] value The string to escape
   # @return [String]
   def self.escape_xml(value)
@@ -177,14 +176,16 @@ module Axlsx
   end
 
   # returns the provided string with all invalid control characters
-  # removed.
+  # removed. U+FFFE and U+FFFF are also removed from a UTF-8 string.
   # @param [String] str The string to process
   # @return [String]
   def self.sanitize(str)
+    forbidden_chars = str.encoding == Encoding::UTF_8 ? UTF_8_FORBIDDEN_CHARS : CONTROL_CHARS
+
     if str.frozen?
-      str.delete(CONTROL_CHARS)
+      str.delete(forbidden_chars)
     else
-      str.delete!(CONTROL_CHARS)
+      str.delete!(forbidden_chars)
       str
     end
   end

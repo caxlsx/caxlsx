@@ -57,4 +57,12 @@ class TestSharedStringsTable < Minitest::Test
     # assert that the shared string was normalized to remove the control characters
     refute_nil @p.workbook.shared_strings.to_xml_string.index("helloworld")
   end
+
+  def test_remove_ufffe_and_uffff_in_xml_serialization
+    @p.workbook.worksheets[0].add_row ["hello\uFFFE\uFFFFworld"]
+    doc = Nokogiri::XML(@p.workbook.shared_strings.to_xml_string)
+
+    assert_empty(doc.errors)
+    assert_includes(doc.css('t').map(&:text), 'helloworld')
+  end
 end
