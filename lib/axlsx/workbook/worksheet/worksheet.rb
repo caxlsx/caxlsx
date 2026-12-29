@@ -239,7 +239,7 @@ module Axlsx
     #      ws = wb.add_worksheet :page_setup => {:fit_to_width => 2, :orientation => :landscape}
     #
     #      # use the set method of the page_setup object
-    #      ws.page_setup.set(:paper_width => "297mm", :paper_height => "210mm")
+    #      ws.page_setup.set(:paper_width => "210mm", :paper_height => "297mm")
     #
     #      # setup page in a block
     #      ws.page_setup do |page|
@@ -600,7 +600,8 @@ module Axlsx
     # @see README.md for an example
     def row_style(index, style, options = {})
       offset = options.delete(:col_offset) || 0
-      cells = cols[(offset..-1)].map { |column| column[index] }.flatten.compact
+      rows = index.is_a?(Range) ? @rows[index].to_a : [@rows[index]]
+      cells = rows.compact.flat_map { |row| row[(offset..-1)] || [] }
       cells.each { |cell| cell.style = style }
     end
 
