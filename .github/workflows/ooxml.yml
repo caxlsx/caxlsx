@@ -24,8 +24,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Generate a styled workbook
-        run: bundle exec ruby .github/ooxml/generate.rb "$RUNNER_TEMP/sample.xlsx"
+      - name: Generate the example workbooks
+        working-directory: examples
+        run: bundle exec ruby generate.rb
 
-      - name: Validate the workbook with the Open XML SDK
-        run: dotnet run --file .github/ooxml/validate.cs -- "$RUNNER_TEMP/sample.xlsx"
+      - name: Validate the examples with the Open XML SDK
+        run: dotnet run --file .github/ooxml/validate.cs -- examples/*.xlsx
