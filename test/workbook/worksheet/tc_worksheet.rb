@@ -22,6 +22,12 @@ class TestWorksheet < Minitest::Test
     assert_equal('&lt;foo&gt; &amp; &lt;bar&gt;', @ws.name)
   end
 
+  def test_quoted_name
+    @ws.name = "Bob's R&D"
+
+    assert_equal("'Bob''s R&amp;D'", @ws.quoted_name)
+  end
+
   def test_name_exception_on_invalid_character
     assert_raises(ArgumentError) { @ws.name = 'foo:bar' }
     assert_raises(ArgumentError) { @ws.name = 'foo[bar' }
