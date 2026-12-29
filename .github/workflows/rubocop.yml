@@ -19,7 +19,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest]
-        ruby-version: ['4.0']
+        ruby-version: ['4.1']
 
     steps:
     - uses: actions/checkout@v7
