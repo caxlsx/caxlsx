@@ -1,0 +1,31 @@
+name: OOXML validation
+
+on:
+  push:
+    branches: ['*']
+  pull_request:
+    branches: ['*']
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.1'
+          bundler-cache: true
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Generate a styled workbook
+        run: bundle exec ruby .github/ooxml/generate.rb "$RUNNER_TEMP/sample.xlsx"
+
+      - name: Validate the workbook with the Open XML SDK
+        run: dotnet run --file .github/ooxml/validate.cs -- "$RUNNER_TEMP/sample.xlsx"
