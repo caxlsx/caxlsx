@@ -511,15 +511,20 @@ module Axlsx
 
       if contains_rich_text?
         string_width('', font_size) + value.autowidth
-      elsif styles.cellXfs[style].alignment && styles.cellXfs[style].alignment.wrap_text
-        max_width = 0
-        value.to_s.split(/\r?\n/).each do |line|
-          width = string_width(line, font_size)
-          max_width = width if width > max_width
-        end
-        max_width
       else
-        string_width(value, font_size)
+        cell_styles = styles
+        xf = cell_styles.cellXfs[style]
+        alignment = xf.alignment
+        if alignment && alignment.wrap_text
+          max_width = 0
+          value.to_s.split(/\r?\n/).each do |line|
+            width = string_width(line, font_size_for(cell_styles, xf))
+            max_width = width if width > max_width
+          end
+          max_width
+        else
+          string_width(value, sz || font_size_for(cell_styles, xf))
+        end
       end
     end
 
@@ -555,7 +560,16 @@ module Axlsx
     def font_size
       return sz if sz
 
-      font = styles.fonts[styles.cellXfs[style].fontId] || styles.fonts[0]
+      cell_styles = styles
+      font_size_for(cell_styles, cell_styles.cellXfs[style])
+    end
+
+    # font_size with the styles and the cellXfs item already looked up
+    def font_size_for(cell_styles, xf)
+      return sz if sz
+
+      fonts = cell_styles.fonts
+      font = fonts[xf.fontId] || fonts[0]
       font.b || (defined?(@b) && @b) ? (font.sz * row.worksheet.workbook.bold_font_multiplier) : font.sz
     end
 
