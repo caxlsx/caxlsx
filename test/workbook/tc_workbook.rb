@@ -37,6 +37,17 @@ class TestWorkbook < Minitest::Test
     assert_false(@wb.use_autowidth)
   end
 
+  def test_use_best_fit
+    @wb.use_best_fit = false
+    [nil, 0, 1, 'false', 'true'].each do |value|
+      assert_raises(ArgumentError) { @wb.use_best_fit = value }
+    end
+    refute @wb.use_best_fit
+
+    @wb.public_send(:use_best_fit=)
+    assert @wb.use_best_fit
+  end
+
   def test_is_reversed
     assert_nil(@wb.is_reversed)
     assert_raises(ArgumentError) { @wb.is_reversed = 0.1 }

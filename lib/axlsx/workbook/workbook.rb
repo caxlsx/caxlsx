@@ -327,9 +327,9 @@ module Axlsx
     # @return [Boolean]
     attr_reader :use_best_fit
 
-    def use_best_fit=(value)
-      Axlsx.validate_boolean(value)
-      @use_best_fit = %w[true 1].include?(value.to_s)
+    def use_best_fit=(v = true)
+      Axlsx::RestrictionValidator.validate(:use_best_fit, BOOLEAN_VALUES, v)
+      @use_best_fit = v
     end
 
     # Font size of bold fonts is multiplied with this
