@@ -1,0 +1,10 @@
+3d_line_chart_example.xlsx /xl/charts/chart1.xml /c:chartSpace[1]/c:chart[1]/c:plotArea[1]/c:line3DChart[1]/c:ser[1]/c:spPr[1]: The element has invalid child element 'http://schemas.openxmlformats.org/drawingml/2006/main:round'.
+3d_line_chart_example.xlsx /xl/charts/chart1.xml /c:chartSpace[1]/c:chart[1]/c:plotArea[1]/c:line3DChart[1]/c:ser[2]/c:spPr[1]: The element has invalid child element 'http://schemas.openxmlformats.org/drawingml/2006/main:round'.
+chart_axis_label_interval_example.xlsx /xl/drawings/drawing1.xml /xdr:wsDr[1]/xdr:twoCellAnchor[2]/xdr:graphicFrame[1]/xdr:nvGraphicFramePr[1]/xdr:cNvPr[1]: Attribute 'id' should have unique value. Its current value '0' duplicates with others.
+chart_series_color_example.xlsx /xl/charts/chart1.xml /c:chartSpace[1]/c:chart[1]/c:plotArea[1]/c:barChart[1]/c:ser[1]: The element has unexpected child element 'http://schemas.openxmlformats.org/drawingml/2006/chart:spPr'.
+complex_example.xlsx /xl/drawings/drawing1.xml /xdr:wsDr[1]/xdr:twoCellAnchor[2]/xdr:graphicFrame[1]/xdr:nvGraphicFramePr[1]/xdr:cNvPr[1]: Attribute 'id' should have unique value. Its current value '0' duplicates with others.
+image_example.xlsx /xl/drawings/drawing1.xml /xdr:wsDr[1]/xdr:twoCellAnchor[2]/xdr:pic[1]/xdr:nvPicPr[1]/xdr:cNvPr[1]: Attribute 'id' should have unique value. Its current value '2' duplicates with others.
+line_chart_example.xlsx /xl/charts/chart1.xml /c:chartSpace[1]/c:chart[1]/c:plotArea[1]/c:lineChart[1]/c:ser[1]/c:spPr[1]: The element has invalid child element 'http://schemas.openxmlformats.org/drawingml/2006/main:round'.
+line_chart_example.xlsx /xl/charts/chart1.xml /c:chartSpace[1]/c:chart[1]/c:plotArea[1]/c:lineChart[1]/c:ser[2]/c:spPr[1]: The element has invalid child element 'http://schemas.openxmlformats.org/drawingml/2006/main:round'.
+print_settings_example.xlsx /xl/worksheets/sheet1.xml /x:worksheet[1]/x:pageSetup[1]: The 'paperHeight' attribute is not declared.
+print_settings_example.xlsx /xl/worksheets/sheet1.xml /x:worksheet[1]/x:pageSetup[1]: The 'paperWidth' attribute is not declared.
