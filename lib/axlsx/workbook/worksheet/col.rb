@@ -107,6 +107,15 @@ module Axlsx
       @style = v
     end
 
+    # Limit future automatic width calculations without overriding explicit widths.
+    # @return [Numeric, nil]
+    attr_reader :max_auto_width
+
+    def max_auto_width=(value)
+      Axlsx.validate_unsigned_numeric(value) unless value.nil?
+      @max_auto_width = value
+    end
+
     # @see Col#width
     def width=(v)
       # Removing this validation make a 10% difference in performance
@@ -138,7 +147,10 @@ module Axlsx
         when Numeric
           fixed_width
         when nil, :auto
-          cell.autowidth if use_autowidth
+          if use_autowidth
+            calculated = cell.autowidth
+            max_auto_width && calculated && calculated > max_auto_width ? max_auto_width : calculated
+          end
         when :ignore
           nil
         else

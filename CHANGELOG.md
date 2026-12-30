@@ -1,6 +1,7 @@
 CHANGELOG
 ---------
 - **Unreleased**
+  - Limit automatic column widths with `Worksheet#max_column_widths` without forcing shorter columns to the limit (#464).
   - Strip U+FFFE and U+FFFF from UTF-8 cell values. XML 1.0 forbids both characters, and a cell that held one made a workbook with invalid XML.
   - Fix `Worksheet#row_style` for rows with fewer cells than the longest row, which were left without the style, and speed it up for sheets with many rows
   - Write a `DateTime` with an offset using its own time instead of UTC when ActiveSupport is not loaded

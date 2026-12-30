@@ -572,6 +572,21 @@ module Axlsx
       end
     end
 
+    # Limit automatic column widths before adding rows. Columns can still be
+    # narrower than their limit. Explicit widths and existing cells are unaffected.
+    # Pass nil to skip a column.
+    # @example Limit the first and third columns only
+    #   ws.max_column_widths 12, nil, 30
+    #   ws.add_row ["ID", "Name", "Notes"]
+    # @param [Array<Numeric, nil>] widths
+    def max_column_widths(*widths)
+      widths.each_with_index do |value, index|
+        next if value.nil?
+
+        find_or_create_column_info(index).max_auto_width = value
+      end
+    end
+
     # This is a helper method that lets you specify a default style for multiple columns in a worksheet in one go.
     # This style will be applied for all not-yet-defined cells in a column.
     # Note that you must call column_styles BEFORE adding data, otherwise the styles will not be set successfully for new cells.
