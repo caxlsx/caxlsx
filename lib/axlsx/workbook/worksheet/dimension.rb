@@ -51,7 +51,12 @@ module Axlsx
     # the last cell in the dimension
     # @return [String]
     def last_cell_reference
-      dimension_reference(worksheet.rows.last.last, Dimension.default_last)
+      rows = worksheet.rows
+      last_row = rows.rindex { |row| !row.empty? }
+      return Dimension.default_last unless last_row
+
+      # The widest row and the last row containing cells can be different.
+      Axlsx.cell_r(rows.max_by(&:size).size - 1, last_row)
     end
 
     private
