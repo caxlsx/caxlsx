@@ -760,4 +760,16 @@ class TestCell < Minitest::Test
                    "Cell #{cell_node.at_xpath('.//t')&.text.inspect} should have quotePrefix=\"1\", style_index=#{style_index}"
     end
   end
+
+  def test_cell_type_from_value_by_first_character
+    {
+      '' => :string, nil => :string, 'text' => :string, ' 42' => :string, ',123' => :string, '/123' => :string, "a\n42" => :string,
+      '42' => :integer, '+42' => :integer, '-42' => :integer,
+      '.5' => :float, '-.5' => :float, '+1.5e3' => :float, -0.5 => :float, Float::NAN => :string, -Float::INFINITY => :string,
+      '2026-12-24T12:00:00' => :iso_8601, '-2026-12-24T12:00:00' => :iso_8601,
+      '-' => :string, '1 apple' => :string, '.' => :string
+    }.each do |value, type|
+      assert_equal type, @c.send(:cell_type_from_value, value), "wrong type for #{value.inspect}"
+    end
+  end
 end
