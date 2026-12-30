@@ -567,6 +567,31 @@ class TestWorksheet < Minitest::Test
     assert_nil(@ws.column_info[1].width, ":ignore does not set any data")
   end
 
+  def test_max_column_widths_limit_only_automatic_growth
+    @ws.max_column_widths 12, nil, 8.5
+    @ws.add_row ["a", "b", "c"]
+
+    assert_operator @ws.column_info[0].width, :<, 12
+
+    @ws.add_row ["long text " * 10] * 3, widths: [:auto, :auto, nil]
+
+    assert_equal 12, @ws.column_info[0].width
+    assert_operator @ws.column_info[1].width, :>, 12
+    assert_in_delta(8.5, @ws.column_info[2].width)
+
+    @ws.add_row ["manual"], widths: [18]
+
+    assert_equal 18, @ws.column_info[0].width
+    @ws.add_row ["long text " * 10]
+
+    assert_equal 18, @ws.column_info[0].width
+    refute_includes @ws.column_info[0].to_xml_string, "maxAutoWidth"
+  end
+
+  def test_max_column_widths_validates_limits
+    assert_raises(ArgumentError) { @ws.max_column_widths(-1) }
+  end
+
   def test_set_fixed_width_column_auto
     @ws.add_row ["mule", "donkey", "horse"], widths: [20, :auto]
 
