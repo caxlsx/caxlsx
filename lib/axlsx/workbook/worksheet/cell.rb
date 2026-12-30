@@ -610,6 +610,9 @@ module Axlsx
       elsif !(string = v.to_s).ascii_only?
         # Matching the US-ASCII regexps below against non-ASCII text recompiles them for each change of encoding
         :string
+      elsif !string.match?(/\A[-+.0-9]/) # rubocop:disable Lint/DuplicateBranch
+        # Numbers and ISO 8601 dates start with a sign, a dot or a digit, so other text can skip the regexps below
+        :string
       elsif v.respond_to?(:to_i) && Axlsx::NUMERIC_REGEX.match?(string)
         :integer
       elsif v.respond_to?(:to_f) && (Axlsx::SAFE_FLOAT_REGEX.match?(string) || ((matchdata = MAYBE_FLOAT_REGEX.match(string)) && matchdata[:exp].to_i.between?(Float::MIN_10_EXP, Float::MAX_10_EXP)))
