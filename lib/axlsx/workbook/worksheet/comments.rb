@@ -68,7 +68,7 @@ module Axlsx
       str << '<?xml version="1.0" encoding="UTF-8"?>'
       str << '<comments xmlns="' << XML_NS << '"><authors>'
       authors.each do |author|
-        str << '<author>' << author.to_s << '</author>'
+        str << '<author>' << ::CGI.escapeHTML(author.to_s) << '</author>'
       end
       str << '</authors><commentList>'
       each do |comment|

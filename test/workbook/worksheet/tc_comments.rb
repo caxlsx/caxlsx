@@ -55,4 +55,13 @@ class TestComments < Minitest::Test
     # assert_equal(doc.xpath("//xmlns:author").size, @ws.comments.authors.size)
     # assert_equal(doc.xpath("//comment").size, @ws.comments.size)
   end
+
+  def test_to_xml_string_author_with_special_characters
+    @ws.add_comment(ref: 'D4', text: 'Yes We Can!', author: 'Q&A <team>')
+    doc = Nokogiri::XML(@ws.comments.to_xml_string, &:strict)
+    doc.remove_namespaces!
+
+    assert_equal(['PO', 'Q&A <team>', 'crank'], doc.xpath('//authors/author').map(&:text).sort)
+    assert_equal("Q&A <team>:\n", doc.at_xpath("//comment[@ref='D4']//t").text)
+  end
 end
