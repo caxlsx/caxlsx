@@ -91,7 +91,7 @@ module Axlsx
       # @return [String]
       def formula_serialization(cell, str = +'')
         str << 't="str"><f>' << cell.clean_value.delete_prefix(FORMULA_PREFIX) << '</f>'
-        str << '<v>' << cell.formula_value.to_s << '</v>' unless cell.formula_value.nil?
+        formula_value_serialization cell, str
       end
 
       # Serializes cells that are type array formula
@@ -100,7 +100,7 @@ module Axlsx
       # @return [String]
       def array_formula_serialization(cell, str = +'')
         str << 't="str">' << '<f t="array" ref="' << cell.r << '">' << cell.clean_value.delete_prefix(ARRAY_FORMULA_PREFIX).delete_suffix(ARRAY_FORMULA_SUFFIX) << '</f>'
-        str << '<v>' << cell.formula_value.to_s << '</v>' unless cell.formula_value.nil?
+        formula_value_serialization cell, str
       end
 
       # Serializes cells that are type inline_string
@@ -154,6 +154,15 @@ module Axlsx
       end
 
       private
+
+      # Serializes the cached value of a formula cell, cleaned like the text of any other cell
+      def formula_value_serialization(cell, str = +'')
+        return if cell.formula_value.nil?
+
+        value = cell.formula_value.to_s
+        value = Axlsx.sanitize(::CGI.escapeHTML(value)) unless Axlsx.trust_input
+        str << '<v>' << value << '</v>'
+      end
 
       def numeric(cell, str = +'')
         value_serialization 'n', cell.value, str

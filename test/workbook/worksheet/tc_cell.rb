@@ -546,6 +546,18 @@ class TestCell < Minitest::Test
     assert_predicate(doc.xpath("//f[@ref='A1']"), :any?)
   end
 
+  def test_to_xml_string_formula_value_with_special_characters
+    p = Axlsx::Package.new
+    ws = p.workbook.add_worksheet(escape_formulas: false) do |sheet|
+      sheet.add_row ['=A2', '{=A2}'], formula_values: ["Tom & Jerry <\u0001NYC>", "Tom & Jerry <\u0001NYC>"]
+    end
+    doc = Nokogiri::XML(ws.to_xml_string, &:strict)
+    doc.remove_namespaces!
+
+    assert(doc.at_xpath("//c[@r='A1'][f[text()='A2'] and v[text()='Tom & Jerry <NYC>']]"))
+    assert(doc.at_xpath("//c[@r='B1'][f[@t='array'] and v[text()='Tom & Jerry <NYC>']]"))
+  end
+
   def test_to_xml_string_text_formula
     p = Axlsx::Package.new
     ws = p.workbook.add_worksheet do |sheet|

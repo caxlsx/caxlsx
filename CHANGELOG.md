@@ -12,6 +12,7 @@ CHANGELOG
   - Speed up `Cell#autowidth` by looking up the cell style once per cell
   - Add `Worksheet#quoted_name` for building references to a sheet
   - Quote the sheet name in the defined name created by `Cell#name=`, so naming a cell on a sheet called e.g. `My Sheet` no longer writes an invalid reference
+  - Escape the cached value of formula cells and the authors of comments. A value or a name with `&` or `<`, e.g. `R&D`, made a workbook with invalid XML. A formula value that was already escaped by hand is now shown literally.
 
 - **June.09.26**: 4.5.0
   - [PR #527](https://github.com/caxlsx/caxlsx/pull/527) Fix PivotTable countNums subtotal label never applied. Solves [Issue #526](https://github.com/caxlsx/caxlsx/issues/526)
