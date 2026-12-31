@@ -139,7 +139,7 @@ To prevent [Formula Injection](https://www.owasp.org/index.php/CSV_Injection) vu
 cell.escape_formulas = false
 ```
 
-You may set `escape_formulas` on the workbook, worksheet, row and/or cell level. Refer to examples/escape_formula.md for details.
+You may set `escape_formulas` on the workbook, worksheet, row and/or cell level. See the [formula escaping example](examples/escape_formula_example.md) for details.
 
 To allow formulas globally by default (which was the behavior in axlsx 3.x and prior), you may set the following in an initializer:
 
@@ -167,7 +167,7 @@ functionality is interoperable with other spreadsheet software. Below is
 a listing of some known issues.
 
 1. Libre Office
-   -  You must specify colors for your series. see examples/chart_colors.rb
+   -  You must specify colors for your series. See the [chart colors example](examples/chart_colors_example.md).
 for an example.
    - You must use data in your sheet for charts. You cannot use hard coded
 values.
