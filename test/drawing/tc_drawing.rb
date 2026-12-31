@@ -79,6 +79,20 @@ class TestDrawing < Minitest::Test
     assert_equal(2, @ws.drawing.relationships.size, "adding a chart adds a relationship")
   end
 
+  def test_charts_and_images_have_unique_drawing_ids
+    src = "#{File.dirname(__FILE__)}/../fixtures/image1.jpeg"
+    @ws.add_chart(Axlsx::Pie3DChart)
+    @ws.add_image(image_src: src, start_at: 'B2', width: 100, height: 100)
+    @ws.add_chart(Axlsx::Bar3DChart)
+    @ws.add_image(image_src: src, start_at: 'E1', end_at: 'G3')
+
+    doc = Nokogiri::XML(@ws.drawing.to_xml_string)
+    ids = doc.xpath('//xdr:cNvPr/@id').map(&:value)
+
+    assert_equal(4, ids.size)
+    assert_equal(ids.uniq, ids)
+  end
+
   def test_to_xml
     schema = Nokogiri::XML::Schema(File.open(Axlsx::DRAWING_XSD))
     @ws.add_chart(Axlsx::Pie3DChart)
