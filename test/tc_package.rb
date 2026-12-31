@@ -378,6 +378,19 @@ class TestPackage < Minitest::Test
     assert_kind_of(Axlsx::SharedStringsTable, shared_strings_part[:doc], "shared strings document should be a SharedStringsTable instance")
   end
 
+  def test_best_fit_applies_to_supplied_workbook_in_either_order
+    workbook = Axlsx::Workbook.new
+    sheet = workbook.add_worksheet
+    sheet.add_row ['fixed'], widths: [12]
+
+    [{ use_best_fit: false, workbook: workbook }, { workbook: workbook, use_best_fit: false }].each do |options|
+      workbook.use_best_fit = true
+      package = Axlsx::Package.new(options.freeze)
+      assert_same workbook, package.workbook
+      assert_includes sheet.column_info.to_xml_string, 'bestFit="0"'
+    end
+  end
+
   def test_workbook_is_a_workbook
     assert_kind_of Axlsx::Workbook, @package.workbook
   end

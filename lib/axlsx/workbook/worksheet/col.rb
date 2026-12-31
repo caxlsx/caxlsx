@@ -150,9 +150,14 @@ module Axlsx
 
     # Serialize this columns data to an xml string
     # @param [String] str
+    # @param [Boolean] use_best_fit Whether to write the best fit flag for sized columns.
     # @return [String]
-    def to_xml_string(str = +'')
-      serialized_tag('col', str)
+    def to_xml_string(str = +'', use_best_fit: true)
+      if @best_fit && !use_best_fit
+        serialized_tag('col', str, best_fit: false)
+      else
+        serialized_tag('col', str)
+      end
     end
   end
 end

@@ -1,6 +1,10 @@
 ## Description
 
-This is a very basic example with a worksheet and two rows of data.
+Set `p.use_autowidth = false` to skip calculating widths from cell contents.
+
+Set `p.use_best_fit = false` to turn off the Excel best fit flag while keeping
+calculated or explicit column widths. This option defaults to `true` and
+applies to all sheets when writing the workbook.
 
 ## Code
 
