@@ -251,7 +251,7 @@ module Axlsx
     # This is still not perfect...
     #  - scaling is not linear as font sizes increase
     def string_width(string, font_size)
-      font_scale = font_size / 10.0
+      font_scale = font_size / cell.row.worksheet.workbook.font_scale_divisor
       string.size * font_scale
     end
 
@@ -262,7 +262,7 @@ module Axlsx
       return sz if sz
 
       font = styles.fonts[styles.cellXfs[style].fontId] || styles.fonts[0]
-      font.b || (defined?(@b) && @b) ? (font.sz * 1.5) : font.sz
+      font.b || (defined?(@b) && @b) ? (font.sz * cell.row.worksheet.workbook.bold_font_multiplier) : font.sz
     end
 
     def style

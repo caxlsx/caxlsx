@@ -12,6 +12,7 @@ CHANGELOG
   - Speed up `Cell#autowidth` by looking up the cell style once per cell
   - Add `Worksheet#quoted_name` for building references to a sheet
   - Quote the sheet name in the defined name created by `Cell#name=`, so naming a cell on a sheet called e.g. `My Sheet` no longer writes an invalid reference
+  - Fix the automatic column width of cells holding `RichText`, which ignored the `font_scale_divisor` and `bold_font_multiplier` settings of the workbook
 
 - **June.09.26**: 4.5.0
   - [PR #527](https://github.com/caxlsx/caxlsx/pull/527) Fix PivotTable countNums subtotal label never applied. Solves [Issue #526](https://github.com/caxlsx/caxlsx/issues/526)

@@ -163,6 +163,26 @@ class RichTextRun < Minitest::Test
     assert_equal(0, ar[1])
   end
 
+  def test_autowidth_with_font_scale_divisor
+    @rtr.sz = 20
+    @rtr2.sz = 10
+
+    assert_in_delta(20.0, @rt.autowidth)
+
+    @p.workbook.font_scale_divisor = 12.5
+
+    assert_in_delta(16.0, @rt.autowidth)
+  end
+
+  def test_autowidth_with_bold_font_multiplier
+    # 'hihihi' is bold, 'hihi2hi2' is not
+    assert_in_delta((6 * 1.1 * 1.5) + (8 * 1.1), @rt.autowidth)
+
+    @p.workbook.bold_font_multiplier = 1.05
+
+    assert_in_delta((6 * 1.1 * 1.05) + (8 * 1.1), @rt.autowidth)
+  end
+
   def test_to_xml
     schema = Nokogiri::XML::Schema(File.open(Axlsx::SML_XSD))
     doc = Nokogiri::XML(@ws.to_xml_string)
